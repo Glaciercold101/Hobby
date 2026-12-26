@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ChronoDive GPS Computer v2</title>
+  <style>
+    :root {
+      --bg: #05080d;
+      --case: #141c24;
+      --bezel: #0d131a;
+      --accent: #00f0ff;
+      --warn: #ffaa00;
+      --danger: #ff3b5c;
+      --safe: #00e676;
+      --text: #e6f4f1;
+      --muted: #6c8294;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at center, #0e1722 0%, #030508 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    .watch-wrapper {
+      position: relative;
+      width: min(94vw, 420px);
+      height: min(94vw, 420px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pusher {
+      position: absolute;
+      background: linear-gradient(145deg, #273545, #111820);
+      border: 1px solid #3c5066;
+      color: var(--accent);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 20;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.7);
+      transition: transform 0.1s ease, background 0.15s;
+    }
+
+    .pusher:active {
+      transform: scale(0.92);
+      background: var(--accent);
+      color: #000;
+    }
+
+    /* 3 o'clock Winding Crown -> Cycle Screens */
+    .crown-right {
+      right: -10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 26px;
+      height: 58px;
+      border-radius: 6px 12px 12px 6px;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+    }
+    .crown-right:active {
+      transform: translateY(-50%) scale(0.92);
+    }
+
+    /* 2 o'clock Pusher -> Set Surface Zero */
+    .pusher-tr {
+      right: 18px;
+      top: 14%;
+      width: 46px;
+      height: 28px;
+      border-radius: 8px;
+      transform: rotate(35deg);
+    }
+
+    /* 4 o'clock Pusher -> Mark / Save Waypoint */
+    .pusher-br {
+      right: 18px;
+      bottom: 14%;
+      width: 46px;
+      height: 28px;
+      border-radius: 8px;
+      transform: rotate(-35deg);
+    }
+
+    /* 10 o'clock Pusher -> SIM Mode */
+    .pusher-tl {
+      left: 18px;
+      top: 14%;
+      width: 46px;
+      height: 28px;
+      border-radius: 8px;
+      transform: rotate(-35deg);
+      color: var(--warn);
+    }
+
+    /* 8 o'clock Pusher -> Metric / Imperial Toggle */
+    .pusher-bl {
+      left: 18px;
+      bottom: 14%;
+      width: 46px;
+      height: 28px;
+      border-radius: 8px;
+      transform: rotate(35deg);
+      color: var(--safe);
+    }
+
+    .dial {
+      position: relative;
+      width: 88%;
+      height: 88%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 45%, #101b26 0%, #070b10 85%, #030508 100%);
+      border: 8px solid #1b2633;
+      box-shadow:
+        inset 0 0 28px rgba(0, 240, 255, 0.12),
+        0 0 35px rgba(0, 0, 0, 0.9),
+        0 0 0 3px #0a0f14;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .clock-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .rim-tap {
+      position: absolute;
+      z-index: 15;
+      cursor: pointer;
+    }
+    .rim-top { top: 0; left: 25%; width: 50%; height: 15%; }
+    .rim-bottom { bottom: 0; left: 25%; width: 50%; height: 15%; }
+    .rim-left { left: 0; top: 25%; width: 15%; height: 50%; }
+    .rim-right { right: 0; top: 25%; width: 15%; height: 50%; }
+
+    .screen {
+      position: absolute;
+      inset: 13%;
+      border-radius: 50%;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      z-index: 6;
+      padding: 10px;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    .screen-badge {
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      color: var(--accent);
+      background: rgba(0, 240, 255, 0.1);
+      padding: 2px 8px;
+      border-radius: 10px;
+      margin-bottom: 4px;
+      border: 1px solid rgba(0, 240, 255, 0.25);
+    }
+
+    .big-readout {
+      font-size: 36px;
+      font-weight: 800;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -1px;
+    }
+
+    .unit {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-left: 2px;
+    }
+
+    .sub-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 10px;
+      width: 88%;
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .sub-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .sub-label {
+      font-size: 8.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+    }
+
+    .sub-val {
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-top: 1px;
+    }
+
+    /* Persistent Dive / Surface Timer Pill on Dial */
+    .timer-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(13, 19, 26, 0.85);
+      border: 1px solid #263647;
+      border-radius: 12px;
+      padding: 3px 8px;
+      margin-top: 6px;
+      cursor: pointer;
+      z-index: 16;
+    }
+    .timer-mode-tag {
+      font-size: 8.5px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 6px;
+      background: rgba(0, 230, 118, 0.15);
+      color: var(--safe);
+    }
+    .timer-mode-tag.dive {
+      background: rgba(0, 240, 255, 0.18);
+      color: var(--accent);
+    }
+    .timer-clock {
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    /* Screen 2: Vertical Speed Bar Graph */
+    .vsi-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 90%;
+      margin-top: 4px;
+    }
+
+    .vsi-meter {
+      position: relative;
+      width: 22px;
+      height: 110px;
+      background: #0a1118;
+      border: 1px solid #263647;
+      border-radius: 11px;
+      overflow: hidden;
+    }
+
+    .vsi-zero-line {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: #fff;
+      z-index: 3;
+    }
+
+    .vsi-bar {
+      position: absolute;
+      left: 2px;
+      right: 2px;
+      background: var(--safe);
+      transition: height 0.25s ease, top 0.25s ease, background 0.25s ease;
+      border-radius: 4px;
+    }
+
+    .vsi-scale {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 106px;
+      font-size: 8.5px;
+      color: var(--muted);
+      text-align: left;
+    }
+
+    /* Screen 3: Compass & Multi-Waypoint Ring */
+    .compass-ring {
+      position: relative;
+      width: 174px;
+      height: 174px;
+      border-radius: 50%;
+      border: 1px dashed rgba(0, 240, 255, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .compass-rose {
+      position: absolute;
+      inset: 2px;
+      border-radius: 50%;
+      transition: transform 0.2s ease-out;
+    }
+
+    .cardinal {
+      position: absolute;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+    .cardinal.n { top: 4px; left: 50%; transform: translateX(-50%); color: var(--danger); }
+    .cardinal.s { bottom: 4px; left: 50%; transform: translateX(-50%); }
+    .cardinal.e { right: 6px; top: 50%; transform: translateY(-50%); }
+    .cardinal.w { left: 6px; top: 50%; transform: translateY(-50%); }
+
+    .wp-arrow {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border-left: 7px solid transparent;
+      border-right: 7px solid transparent;
+      border-bottom: 15px solid var(--safe);
+      transform-origin: 50% 78px;
+      margin-left: -7px;
+      filter: drop-shadow(0 0 6px var(--safe));
+    }
+
+    .wp-selector {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      border-radius: 10px;
+      padding: 2px 8px;
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--accent);
+      cursor: pointer;
+      margin-bottom: 2px;
+      z-index: 16;
+    }
+
+    /* Bottom Legend / Status Pill */
+    .status-bar {
+      margin-top: 16px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 94vw;
+    }
+
+    .pill {
+      background: rgba(20, 28, 36, 0.9);
+      border: 1px solid #263545;
+      padding: 5px 11px;
+      border-radius: 20px;
+      font-size: 10.5px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warn);
+    }
+    .dot.live { background: var(--safe); box-shadow: 0 0 8px var(--safe); }
+    .dot.sim { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  </style>
+</head>
+<body>
+
+  <div class="watch-wrapper">
+    <!-- Watch Crown & 4 Pushers -->
+    <button class="pusher pusher-tl" id="btnSim" title="Toggle Dry-Land Simulator">SIM</button>
+    <button class="pusher pusher-tr" id="btnZero" title="Calibrate Starting Surface Altitude">ZERO</button>
+    <button class="pusher crown-right" id="btnCrown" title="Cycle Screens">MODE</button>
+    <button class="pusher pusher-br" id="btnWp" title="Save Current Location to Active Waypoint">WPT</button>
+    <button class="pusher pusher-bl" id="btnUnit" title="Toggle Metric / Imperial Units">M / FT</button>
+
+    <div class="dial">
+      <!-- Rim Tap Hotspots -->
+      <div class="rim-tap rim-top" data-action="prev"></div>
+      <div class="rim-tap rim-right" data-action="next"></div>
+      <div class="rim-tap rim-bottom" data-action="next"></div>
+      <div class="rim-tap rim-left" data-action="prev"></div>
+
+      <!-- Analog Clock Dial & Hands -->
+      <svg class="clock-svg" viewBox="0 0 300 300">
+        <g id="ticks"></g>
+        <line id="hourHand" x1="150" y1="150" x2="150" y2="82" stroke="#e6f4f1" stroke-width="5" stroke-linecap="round" opacity="0.85" />
+        <line id="minHand" x1="150" y1="150" x2="150" y2="45" stroke="#00f0ff" stroke-width="3.5" stroke-linecap="round" opacity="0.9" />
+        <line id="secHand" x1="150" y1="168" x2="150" y2="30" stroke="#ff3b5c" stroke-width="1.6" stroke-linecap="round" />
+        <circle cx="150" cy="150" r="6" fill="#0d131a" stroke="#00f0ff" stroke-width="2.5" />
+      </svg>
+
+      <!-- SCREEN 1: Starting Altitude, Relative Depth & Dive/Surface Timer -->
+      <div class="screen active" id="screen1">
+        <div class="screen-badge">1 · Depth &amp; Altitude</div>
+        <div class="sub-label">Relative Depth</div>
+        <div class="big-readout" id="relDepth">0.0<span class="unit">m</span></div>
+
+        <div class="timer-strip" id="timerStrip1" title="Tap to toggle Dive / Surface Timer or Reset">
+          <span class="timer-mode-tag" id="timerTag1">SURF</span>
+          <span class="timer-clock" id="timerVal1">00:00:00</span>
+        </div>
+
+        <div class="sub-grid">
+          <div class="sub-item">
+            <span class="sub-label">Start Alt</span>
+            <span class="sub-val" id="startAlt">-- m</span>
+          </div>
+          <div class="sub-item">
+            <span class="sub-label">Current Alt</span>
+            <span class="sub-val" id="currAlt">-- m</span>
+          </div>
+          <div class="sub-item">
+            <span class="sub-label">Max Depth</span>
+            <span class="sub-val" id="maxDepth">0.0 m</span>
+          </div>
+          <div class="sub-item">
+            <span class="sub-label">GPS Acc</span>
+            <span class="sub-val" id="gpsAcc">-- m</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCREEN 2: Ascent / Descent & Speed Graphic -->
+      <div class="screen" id="screen2">
+        <div class="screen-badge">2 · Vertical Speed</div>
+        <div class="vsi-container">
+          <div class="vsi-meter">
+            <div class="vsi-zero-line"></div>
+            <div class="vsi-bar" id="vsiBar" style="height: 2px; top: 54px;"></div>
+          </div>
+          <div class="vsi-scale">
+            <span id="vsiScaleTop">+15 m/m</span>
+            <span id="vsiScaleMidTop">+10</span>
+            <span>0.0</span>
+            <span id="vsiScaleMidBot">-10</span>
+            <span id="vsiScaleBot">-15 m/m</span>
+          </div>
+          <div style="text-align: left;">
+            <div class="sub-label" id="vsiState" style="color: var(--safe);">LEVEL ●</div>
+            <div class="big-readout" style="font-size: 30px;" id="vsiRate">0.0</div>
+            <div class="unit" id="vsiUnit" style="margin-left: 0;">m / min</div>
+          </div>
+        </div>
+        <div class="timer-strip" id="timerStrip2">
+          <span class="timer-mode-tag" id="timerTag2">SURF</span>
+          <span class="timer-clock" id="timerVal2">00:00:00</span>
+        </div>
+      </div>
+
+      <!-- SCREEN 3: Multi-Waypoint & Compass Heading -->
+      <div class="screen" id="screen3">
+        <div class="screen-badge" style="margin-bottom: 3px;">3 · Waypoint Nav</div>
+        <div class="compass-ring">
+          <div class="compass-rose" id="compassRose">
+            <span class="cardinal n">N</span>
+            <span class="cardinal e">E</span>
+            <span class="cardinal s">S</span>
+            <span class="cardinal w">W</span>
+            <div class="wp-arrow" id="wpArrow"></div>
+          </div>
+
+          <button class="wp-selector" id="btnCycleWp" title="Tap to switch saved waypoint">
+            ★ <span id="wpName">ENTRY</span> ▾
+          </button>
+
+          <div class="sub-label" id="hdgText" style="color: var(--accent);">HDG 000°</div>
+          <div class="big-readout" style="font-size: 26px; margin: 1px 0;" id="wpDist">--<span class="unit">m</span></div>
+          <div class="sub-label">BRG <span id="wpBrg" style="color: var(--safe);">---°</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <div class="pill"><span class="dot" id="gpsDot"></span><span id="gpsStatus">Acquiring GPS...</span></div>
+    <div class="pill" id="unitBadge">Units: Metric (m)</div>
+    <div class="pill">Crown/Rim = Screen · ZERO = Surface · WPT = Save Slot</div>
+  </div>
+
+  <script>
+    // 1. Draw Analog Watch Dial Markers
+    const ticksGroup = document.getElementById("ticks");
+    for (let i = 0; i < 60; i++) {
+      const angle = i * 6;
+      const isMajor = i % 5 === 0;
+      const r1 = isMajor ? 132 : 138;
+      const r2 = 145;
+      const rad = (angle - 90) * (Math.PI / 180);
+      const x1 = 150 + r1 * Math.cos(rad);
+      const y1 = 150 + r1 * Math.sin(rad);
+      const x2 = 150 + r2 * Math.cos(rad);
+      const y2 = 150 + r2 * Math.sin(rad);
+
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("x1", x1);
+      line.setAttribute("y1", y1);
+      line.setAttribute("x2", x2);
+      line.setAttribute("y2", y2);
+      line.setAttribute("stroke", isMajor ? "#00f0ff" : "#3a4d5f");
+      line.setAttribute("stroke-width", isMajor ? "2.5" : "1");
+      ticksGroup.appendChild(line);
+    }
+
+    // 2. Analog Clock Movement
+    function updateClock() {
+      const now = new Date();
+      const sec = now.getSeconds() + now.getMilliseconds() / 1000;
+      const min = now.getMinutes() + sec / 60;
+      const hr = (now.getHours() % 12) + min / 60;
+
+      document.getElementById("secHand").setAttribute("transform", `rotate(${sec * 6} 150 150)`);
+      document.getElementById("minHand").setAttribute("transform", `rotate(${min * 6} 150 150)`);
+      document.getElementById("hourHand").setAttribute("transform", `rotate(${hr * 30} 150 150)`);
+      requestAnimationFrame(updateClock);
+    }
+    requestAnimationFrame(updateClock);
+
+    // 3. Screen Switching via Crown & Bezel Hotspots
+    let currentScreen = 0;
+    const screens = [
+      document.getElementById("screen1"),
+      document.getElementById("screen2"),
+      document.getElementById("screen3")
+    ];
+
+    function showScreen(index) {
+      currentScreen = (index + screens.length) % screens.length;
+      screens.forEach((s, i) => s.classList.toggle("active", i === currentScreen));
+    }
+
+    document.getElementById("btnCrown").addEventListener("click", () => showScreen(currentScreen + 1));
+    document.querySelectorAll(".rim-tap").forEach(zone => {
+      zone.addEventListener("click", () => {
+        const dir = zone.dataset.action === "prev" ? -1 : 1;
+        showScreen(currentScreen + dir);
+      });
+    });
+
+    // 4. Units & Formatting Helpers
+    let isImperial = false; // false = Metric (m, m/min), true = Imperial (ft, ft/min)
+    const M_TO_FT = 3.28084;
+
+    function fmtAlt(meters) {
+      if (meters === null || isNaN(meters)) return isImperial ? "-- ft" : "-- m";
+      return isImperial
+        ? `${(meters * M_TO_FT).toFixed(0)} ft`
+        : `${meters.toFixed(1)} m`;
+    }
+
+    function fmtDepthHTML(meters) {
+      const val = isImperial ? meters * M_TO_FT : meters;
+      const unit = isImperial ? "ft" : "m";
+      return `${val.toFixed(1)}<span class="unit">${unit}</span>`;
+    }
+
+    function fmtDistanceHTML(meters) {
+      if (isImperial) {
+        const feet = meters * M_TO_FT;
+        if (feet >= 5280) {
+          return `${(feet / 5280).toFixed(2)}<span class="unit">mi</span>`;
+        }
+        return `${Math.round(feet)}<span class="unit">ft</span>`;
+      } else {
+        if (meters >= 1000) {
+          return `${(meters / 1000).toFixed(2)}<span class="unit">km</span>`;
+        }
+        return `${Math.round(meters)}<span class="unit">m</span>`;
+      }
+    }
+
+    function updateUnitLabels() {
+      document.getElementById("unitBadge").textContent = isImperial ? "Units: Imperial (ft)" : "Units: Metric (m)";
+      document.getElementById("vsiScaleTop").textContent = isImperial ? "+50 ft/m" : "+15 m/m";
+      document.getElementById("vsiScaleMidTop").textContent = isImperial ? "+30" : "+10";
+      document.getElementById("vsiScaleMidBot").textContent = isImperial ? "-30" : "-10";
+      document.getElementById("vsiScaleBot").textContent = isImperial ? "-50 ft/m" : "-15 m/m";
+      document.getElementById("vsiUnit").textContent = isImperial ? "ft / min" : "m / min";
+      refreshUI();
+    }
+
+    document.getElementById("btnUnit").addEventListener("click", () => {
+      isImperial = !isImperial;
+      updateUnitLabels();
+    });
+
+    // 5. Dive Timer & Surface Interval Stopwatch
+    let isDiving = false;
+    let diveSeconds = 0;
+    let surfSeconds = 0;
+    let manualTimerOverride = false;
+
+    function formatHMS(totalSec) {
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = Math.floor(totalSec % 60);
+      return [hrs, mins, secs].map(v => String(v).padStart(2, "0")).join(":");
+    }
+
+    setInterval(() => {
+      if (isDiving) {
+        diveSeconds++;
+      } else {
+        surfSeconds++;
+      }
+      const activeStr = isDiving ? formatHMS(diveSeconds) : formatHMS(surfSeconds);
+      const tagText = isDiving ? "DIVE" : "SURF";
+
+      ["1", "2"].forEach(id => {
+        const tagEl = document.getElementById(`timerTag${id}`);
+        const valEl = document.getElementById(`timerVal${id}`);
+        tagEl.textContent = tagText;
+        tagEl.classList.toggle("dive", isDiving);
+        valEl.textContent = activeStr;
+      });
+    }, 1000);
+
+    // Tap timer pill to manually switch Dive/Surface timer; double-tap to reset
+    let lastTimerTap = 0;
+    ["timerStrip1", "timerStrip2"].forEach(id => {
+      document.getElementById(id).addEventListener("click", () => {
+        const now = Date.now();
+        if (now - lastTimerTap < 350) {
+          // Double tap resets active timer
+          if (isDiving) diveSeconds = 0;
+          else surfSeconds = 0;
+        } else {
+          manualTimerOverride = true;
+          isDiving = !isDiving;
+          if (isDiving) diveSeconds = 0;
+          else surfSeconds = 0;
+        }
+        lastTimerTap = now;
+      });
+    });
+
+    // 6. Dive Telemetry & Multi-Waypoint State
+    let startAltitude = null;
+    let currentAltitude = null;
+    let maxDepth = 0;
+    let lastAltSample = null;
+    let lastSampleTime = null;
+    let verticalSpeedMpm = 0;
+    let lastAccuracy = null;
+
+    let currentCoords = null;
+    let deviceHeading = 0;
+    let simMode = false;
+    let simTick = 0;
+
+    // 4 Saved Waypoint Slots
+    const waypoints = [
+      { name: "ENTRY", coords: null },
+      { name: "BOAT", coords: null },
+      { name: "WRECK", coords: null },
+      { name: "REEF", coords: null }
+    ];
+    let activeWpIndex = 0;
+
+    function updateWpBadge() {
+      const wp = waypoints[activeWpIndex];
+      const suffix = wp.coords ? "" : " (EMPTY)";
+      document.getElementById("wpName").textContent = `${wp.name}${suffix}`;
+    }
+
+    document.getElementById("btnCycleWp").addEventListener("click", (e) => {
+      e.stopPropagation();
+      activeWpIndex = (activeWpIndex + 1) % waypoints.length;
+      updateWpBadge();
+      updateCompassAndWaypoint();
+    });
+
+    // 7. Geospatial Math
+    function toRad(deg) { return (deg * Math.PI) / 180; }
+    function toDeg(rad) { return (rad * 180) / Math.PI; }
+
+    function calcDistanceMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function calcBearing(lat1, lon1, lat2, lon2) {
+      const y = Math.sin(toRad(lon2 - lon1)) * Math.cos(toRad(lat2));
+      const x =
+        Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+        Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lon2 - lon1));
+      return (toDeg(Math.atan2(y, x)) + 360) % 360;
+    }
+
+    // 8. Process Telemetry & Refresh UI
+    function processPosition(lat, lon, alt, accuracy, gpsHeading) {
+      const now = Date.now();
+      currentCoords = { lat, lon };
+      lastAccuracy = accuracy;
+
+      // Auto-populate ENTRY slot on first GPS lock if empty
+      if (!waypoints[0].coords) {
+        waypoints[0].coords = { lat, lon };
+        updateWpBadge();
+      }
+
+      if (alt !== null && !isNaN(alt)) {
+        if (startAltitude === null) startAltitude = alt;
+        currentAltitude = alt;
+
+        if (lastAltSample !== null && lastSampleTime !== null) {
+          const dtMin = (now - lastSampleTime) / 60000;
+          if (dtMin > 0.005) {
+            const rawSpeed = (alt - lastAltSample) / dtMin;
+            verticalSpeedMpm = verticalSpeedMpm * 0.6 + rawSpeed * 0.4;
+          }
+        }
+        lastAltSample = alt;
+        lastSampleTime = now;
+
+        const relDepth = Math.max(0, startAltitude - currentAltitude);
+        if (relDepth > maxDepth) maxDepth = relDepth;
+
+        // Auto-switch Dive / Surface timer at 1.2m depth threshold unless manually toggled
+        if (!manualTimerOverride) {
+          if (relDepth >= 1.2 && !isDiving) {
+            isDiving = true;
+            diveSeconds = 0;
+          } else if (relDepth < 0.8 && isDiving) {
+            isDiving = false;
+            surfSeconds = 0;
+          }
+        }
+      }
+
+      if (gpsHeading !== null && !isNaN(gpsHeading)) {
+        deviceHeading = gpsHeading;
+      }
+
+      refreshUI();
+    }
+
+    function refreshUI() {
+      const relDepth = (startAltitude !== null && currentAltitude !== null)
+        ? Math.max(0, startAltitude - currentAltitude)
+        : 0;
+
+      document.getElementById("relDepth").innerHTML = fmtDepthHTML(relDepth);
+      document.getElementById("startAlt").textContent = fmtAlt(startAltitude);
+      document.getElementById("currAlt").textContent = currentAltitude !== null ? fmtAlt(currentAltitude) : "No 3D Fix";
+      document.getElementById("maxDepth").textContent = fmtAlt(maxDepth);
+
+      if (lastAccuracy) {
+        const accDisp = isImperial ? `±${Math.round(lastAccuracy * M_TO_FT)}ft` : `±${Math.round(lastAccuracy)}m`;
+        document.getElementById("gpsAcc").textContent = accDisp;
+      } else {
+        document.getElementById("gpsAcc").textContent = simMode ? "SIM" : "--";
+      }
+
+      // Vertical Speed Indicator (Screen 2)
+      const displaySpeed = isImperial ? verticalSpeedMpm * M_TO_FT : verticalSpeedMpm;
+      const maxScale = isImperial ? 50 : 15;
+      const warnThreshold = isImperial ? 33 : 10;
+
+      const clampedVsi = Math.max(-maxScale, Math.min(maxScale, displaySpeed));
+      const bar = document.getElementById("vsiBar");
+      const vsiState = document.getElementById("vsiState");
+      const halfHeight = 52;
+      const barPx = (Math.abs(clampedVsi) / maxScale) * halfHeight;
+
+      document.getElementById("vsiRate").textContent = Math.abs(displaySpeed).toFixed(1);
+
+      if (verticalSpeedMpm > 0.3) {
+        vsiState.textContent = "ASCENDING ▲";
+        vsiState.style.color = Math.abs(displaySpeed) > warnThreshold ? "var(--danger)" : "var(--warn)";
+        bar.style.top = `${54 - barPx}px`;
+        bar.style.height = `${barPx}px`;
+        bar.style.background = Math.abs(displaySpeed) > warnThreshold ? "var(--danger)" : "var(--warn)";
+      } else if (verticalSpeedMpm < -0.3) {
+        vsiState.textContent = "DESCENDING ▼";
+        vsiState.style.color = "var(--accent)";
+        bar.style.top = "54px";
+        bar.style.height = `${barPx}px`;
+        bar.style.background = "var(--accent)";
+      } else {
+        vsiState.textContent = "LEVEL ●";
+        vsiState.style.color = "var(--safe)";
+        bar.style.top = "53px";
+        bar.style.height = "2px";
+        bar.style.background = "var(--safe)";
+      }
+
+      updateCompassAndWaypoint();
+    }
+
+    function updateCompassAndWaypoint() {
+      const hdg = Math.round(deviceHeading) % 360;
+      document.getElementById("hdgText").textContent = `HDG ${String(hdg).padStart(3, "0")}°`;
+      document.getElementById("compassRose").style.transform = `rotate(${-hdg}deg)`;
+
+      const targetWp = waypoints[activeWpIndex];
+      if (currentCoords && targetWp && targetWp.coords) {
+        const dist = calcDistanceMeters(
+          currentCoords.lat,
+          currentCoords.lon,
+          targetWp.coords.lat,
+          targetWp.coords.lon
+        );
+        const brg = calcBearing(
+          currentCoords.lat,
+          currentCoords.lon,
+          targetWp.coords.lat,
+          targetWp.coords.lon
+        );
+
+        document.getElementById("wpDist").innerHTML = fmtDistanceHTML(dist);
+        document.getElementById("wpBrg").textContent = `${String(Math.round(brg)).padStart(3, "0")}°`;
+        document.getElementById("wpArrow").style.transform = `rotate(${brg}deg)`;
+        document.getElementById("wpArrow").style.opacity = "1";
+      } else {
+        document.getElementById("wpDist").innerHTML = isImperial ? `--<span class="unit">ft</span>` : `--<span class="unit">m</span>`;
+        document.getElementById("wpBrg").textContent = `---°`;
+        document.getElementById("wpArrow").style.opacity = "0.25";
+      }
+    }
+
+    // 9. Live GPS & Compass Listeners
+    function startSensors() {
+      if ("geolocation" in navigator) {
+        navigator.geolocation.watchPosition(
+          (pos) => {
+            if (simMode) return;
+            const dot = document.getElementById("gpsDot");
+            dot.className = "dot live";
+            document.getElementById("gpsStatus").textContent = "GPS Locked";
+            processPosition(
+              pos.coords.latitude,
+              pos.coords.longitude,
+              pos.coords.altitude,
+              pos.coords.accuracy,
+              pos.coords.heading
+            );
+          },
+          (err) => {
+            if (!simMode) {
+              document.getElementById("gpsStatus").textContent = `GPS: ${err.message} (Tap SIM)`;
+            }
+          },
+          { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 }
+        );
+      }
+
+      window.addEventListener("deviceorientationabsolute", (e) => {
+        if (e.alpha !== null && !simMode) {
+          deviceHeading = (360 - e.alpha) % 360;
+          updateCompassAndWaypoint();
+        }
+      });
+      window.addEventListener("deviceorientation", (e) => {
+        if (e.webkitCompassHeading !== undefined && !simMode) {
+          deviceHeading = e.webkitCompassHeading;
+          updateCompassAndWaypoint();
+        }
+      });
+    }
+
+    // 10. Pusher Buttons (ZERO, WPT, SIM)
+    document.getElementById("btnZero").addEventListener("click", () => {
+      if (currentAltitude !== null) {
+        startAltitude = currentAltitude;
+        maxDepth = 0;
+        manualTimerOverride = false;
+        isDiving = false;
+        surfSeconds = 0;
+        refreshUI();
+      }
+    });
+
+    // Save current GPS coordinates to the currently selected Waypoint slot
+    document.getElementById("btnWp").addEventListener("click", () => {
+      if (currentCoords) {
+        waypoints[activeWpIndex].coords = { ...currentCoords };
+        updateWpBadge();
+        updateCompassAndWaypoint();
+        showScreen(2);
+      }
+    });
+
+    // Dry-Land Simulator Mode
+    let simInterval = null;
+    document.getElementById("btnSim").addEventListener("click", () => {
+      simMode = !simMode;
+      const dot = document.getElementById("gpsDot");
+      if (simMode) {
+        dot.className = "dot sim";
+        document.getElementById("gpsStatus").textContent = "SIM Mode Active";
+        startAltitude = 100.0;
+        waypoints[0].coords = { lat: 6.9271, lon: 79.8612 }; // ENTRY
+        waypoints[1].coords = { lat: 6.9285, lon: 79.8625 }; // BOAT
+        waypoints[2].coords = { lat: 6.9255, lon: 79.8595 }; // WRECK
+        updateWpBadge();
+        simTick = 0;
+
+        simInterval = setInterval(() => {
+          simTick += 0.15;
+          const simulatedDepth = 9 * (1 - Math.cos(simTick));
+          const simulatedAlt = startAltitude - simulatedDepth;
+          const simLat = 6.9271 + Math.sin(simTick * 0.5) * 0.0012;
+          const simLon = 79.8612 + Math.cos(simTick * 0.5) * 0.0012;
+          deviceHeading = (simTick * 25) % 360;
+          processPosition(simLat, simLon, simulatedAlt, 3, deviceHeading);
+        }, 1000);
+      } else {
+        clearInterval(simInterval);
+        dot.className = "dot";
+        document.getElementById("gpsStatus").textContent = "Re-acquiring GPS...";
+        startAltitude = null;
+      }
+    });
+
+    document.body.addEventListener("click", () => {
+      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+        DeviceOrientationEvent.requestPermission().catch(() => {});
+      }
+    }, { once: true });
+
+    updateWpBadge();
+    startSensors();
+  </script>
+</body>
+</html>
