@@ -115,7 +115,7 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
 
     .mode-tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       padding: 3px;
       border: 1px solid var(--line);
       border-radius: 10px;
@@ -129,9 +129,9 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
       border-radius: 7px;
       background: transparent;
       color: var(--muted);
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 800;
-      letter-spacing: .8px;
+      letter-spacing: .5px;
       cursor: pointer;
     }
 
@@ -263,8 +263,41 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
     .readout:last-child { border-right: 0; }
     .readout-label { color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .7px; }
     .readout-value { margin-top: 4px; font-size: 17px; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .terrain-strip {
+      display: grid; grid-template-columns: auto auto auto auto minmax(0, 1fr);
+      align-items: center; gap: 7px; padding: 9px 10px;
+      border: 1px solid var(--line); border-radius: 12px; background: rgba(11, 18, 26, .85);
+      color: var(--muted); font-size: 9px; font-weight: 850; letter-spacing: .6px;
+    }
+    .terrain-strip strong { color: var(--text); font-size: 14px; letter-spacing: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    #aglValue.low { color: var(--danger); }
+    #aglValue.mid { color: var(--warn); }
+    #terrainSource { text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .alt-graph { width: 100%; flex: 1 1 auto; min-height: 175px; max-height: 255px; }
+    body.focus .alt-graph { max-height: 460px; }
+    .alt-grid { stroke: rgba(160, 179, 194, .22); stroke-width: 1; stroke-dasharray: 3 5; }
+    .alt-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+    .terrain-line { fill: none; stroke: var(--warn); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+    .agl-fill { fill: rgba(0, 217, 232, .13); stroke: none; }
+    .alt-label { fill: var(--muted); font-size: 9px; font-weight: 800; }
+    .alt-legend-alt { fill: var(--accent); font-size: 9px; font-weight: 850; letter-spacing: .6px; }
+    .alt-legend-terrain { fill: var(--warn); font-size: 9px; font-weight: 850; letter-spacing: .6px; }
+    .alt-max-label { fill: var(--safe); font-size: 10px; font-weight: 850; }
+    .alt-min-label { fill: #ff9aaa; font-size: 10px; font-weight: 850; }
+    .alt-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; }
+    .alt-stat { border: 1px solid var(--line); border-radius: 11px; padding: 7px 3px; text-align: center; background: rgba(11, 18, 26, .85); }
+    .alt-stat span { display: block; color: var(--muted); font-size: 8px; font-weight: 850; letter-spacing: .5px; }
+    .alt-stat strong { display: block; margin-top: 3px; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .cal-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; width: 100%; }
+    .cal-row button {
+      min-height: 42px; border: 1px solid #34495a; border-radius: 12px; background: #111920;
+      color: var(--muted); padding: 6px 12px; font-size: 10px; font-weight: 850; letter-spacing: .6px; cursor: pointer;
+    }
+    .cal-row button:disabled { opacity: .45; cursor: not-allowed; }
+    #calibrateButton { color: var(--accent); border-color: rgba(0, 217, 232, .45); }
+    .terrain-note { color: var(--muted); font-size: 10px; line-height: 1.45; text-align: center; }
 
-    #mapScreen, #windScreen {
+    #mapScreen, #altScreen, #windScreen {
       flex-direction: column;
       gap: 10px;
       align-items: center;
@@ -275,7 +308,7 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
       width: min(100%, 280px);
       min-height: 0;
       flex: 1 1 auto;
-      max-height: 270px;
+      max-height: 215px;
     }
 
     .map-grid { fill: none; stroke: rgba(160, 179, 194, .23); stroke-width: 1; stroke-dasharray: 3 5; }
@@ -293,6 +326,35 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
       font-size: 10px;
       text-align: center;
     }
+    .waypoint-panel { width: 100%; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+    .waypoint-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      color: var(--muted); font-size: 10px; font-weight: 850; letter-spacing: 1px;
+    }
+    .waypoint-head button {
+      border: 1px solid #34495a; border-radius: 10px; background: #111920; color: var(--muted);
+      padding: 6px 9px; font-size: 9px; font-weight: 850; letter-spacing: .6px; cursor: pointer;
+    }
+    .waypoint-head button:disabled { opacity: .45; cursor: not-allowed; }
+    .waypoint-list {
+      display: flex; flex-direction: column; gap: 6px; max-height: 122px;
+      overflow-y: auto; padding-right: 2px; -webkit-overflow-scrolling: touch;
+    }
+    body.focus .route-map { max-height: 420px; }
+    body.focus .waypoint-list { max-height: 190px; }
+    .waypoint-row {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px;
+      padding: 7px 8px 7px 10px; border: 1px solid var(--line); border-radius: 12px;
+      background: rgba(11, 18, 26, .85); text-align: left;
+    }
+    .waypoint-name { display: block; font-size: 12px; font-weight: 850; letter-spacing: .5px; }
+    .waypoint-coords { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+    .waypoint-remove {
+      min-height: 36px; border: 1px solid rgba(255, 73, 101, .55); border-radius: 11px;
+      background: rgba(106, 21, 39, .28); color: #ffbdc7; padding: 6px 9px;
+      font-size: 9px; font-weight: 850; letter-spacing: .6px; cursor: pointer; touch-action: manipulation;
+    }
+    .waypoint-empty { color: var(--muted); font-size: 11px; text-align: center; padding: 8px; }
 
     .compass-wrap {
       position: relative;
@@ -382,7 +444,7 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
       .app { gap: 8px; }
       .instrument-face { min-height: 390px; }
       .screen { padding: 13px; }
-      .route-map { max-height: 235px; }
+      .route-map { max-height: 185px; }
     }
 
     @media (max-width: 380px) {
@@ -396,6 +458,25 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
     }
+    /* Rainbow theme. Red/amber/green warning readouts keep their meaning. */
+    :root { --rainbow: linear-gradient(90deg,#ff5a6e,#ff9f43,#ffe14d,#3ee68a,#2fd6ff,#6f8cff,#c56bff); }
+    .wordmark, .wordmark span { background: var(--rainbow); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .instrument-face { border-color: transparent; background: radial-gradient(circle at 50% 35%, #111d28, #080c11 76%) padding-box, conic-gradient(#ff5a6e,#ff9f43,#ffe14d,#3ee68a,#2fd6ff,#6f8cff,#c56bff,#ff5a6e) border-box; }
+    .mode-tabs { border-color: transparent; background: linear-gradient(#080e14,#080e14) padding-box, var(--rainbow) border-box; }
+    .mode-tab:nth-child(1) { --hue:#ff7a8a; } .mode-tab:nth-child(2) { --hue:#ffe14d; }
+    .mode-tab:nth-child(3) { --hue:#3ee68a; } .mode-tab:nth-child(4) { --hue:#b99cff; }
+    .mode-tab[aria-selected="true"] { color: var(--hue); box-shadow: inset 0 -3px 0 var(--hue); }
+    .side-controls .control { border: 2px solid var(--hue); color: var(--hue); }
+    #simButton { --hue:#ff7a8a; } #gpsButton { --hue:#ff9f43; } #markButton { --hue:#ffe14d; } #saveButton { --hue:#3ee68a; }
+    #mapsButton { --hue:#2fd6ff; } #activityButton { --hue:#8da2ff; } #unitButton { --hue:#c58bff; } #compassButton { --hue:#ff7ad1; }
+    .side-controls .control:disabled { opacity:.4; }
+    .vario-line { border-image: var(--rainbow) 1; }
+    @media (max-width: 430px) { .readout { padding: 4px 1px; } .readout-value { font-size: 14px; } .side-controls .control { font-size: 8px; letter-spacing: 0; overflow-wrap: normal; padding: 4px 1px; } }
+    .logs strong { color: var(--text); }
+    .log-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+    .log-row span { flex: 1; font-variant-numeric: tabular-nums; }
+    .log-row button { min-height: 36px; padding: 6px 10px; border: 1px solid #34495a; border-radius: 10px; background: #111920; cursor: pointer; }
+    body.focus .logs { display: none; }
   </style>
 </head>
 <body>
@@ -406,14 +487,11 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
       <div class="flight-state"><span class="dot sim" id="stateDot"></span><span id="stateLabel">SIM DEMO</span></div>
     </header>
 
-    <div class="safety-banner" role="note">
-      <strong>PROTOTYPE — NOT FOR FLIGHT USE.</strong> GPS-derived altitude and climb are not certified instruments. Use approved flight equipment.
-    </div>
-
     <nav class="mode-tabs" aria-label="Flight toolkit screens">
       <button class="mode-tab" type="button" data-screen="flight" aria-selected="true">FLIGHT</button>
       <button class="mode-tab" type="button" data-screen="map" aria-selected="false">TRACK</button>
-      <button class="mode-tab" type="button" data-screen="wind" aria-selected="false">WIND / HDG</button>
+      <button class="mode-tab" type="button" data-screen="alt" aria-selected="false">ALT</button>
+      <button class="mode-tab" type="button" data-screen="wind" aria-selected="false">WIND</button>
     </nav>
 
     <div class="console">
@@ -445,6 +523,11 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
           <div class="readout"><div class="readout-label" id="trackLabel">GPS TRACK</div><div class="readout-value" id="trackValue">074°</div></div>
           <div class="readout"><div class="readout-label">HEADING</div><div class="readout-value" id="headingSmall">082°</div></div>
         </div>
+        <div class="terrain-strip" aria-label="Terrain elevation and height above ground">
+          <span>TERRAIN</span><strong id="terrainValue">--</strong>
+          <span>AGL</span><strong id="aglValue">--</strong>
+          <span id="terrainSource">DEM waiting</span>
+        </div>
       </div>
 
       <div class="screen" id="mapScreen">
@@ -466,6 +549,34 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
           <g id="mapPlot"></g>
         </svg>
         <div class="map-summary" id="mapSummary">Simulated track · 2 demo waypoints</div>
+        <div class="waypoint-panel" id="waypointPanel">
+          <div class="waypoint-head">
+            <span id="waypointCount">WAYPOINTS · 0</span>
+            <button type="button" id="clearWaypointsButton">CLEAR ALL</button>
+          </div>
+          <div class="waypoint-list" id="waypointList" aria-label="Waypoint list"></div>
+        </div>
+      </div>
+
+      <div class="screen" id="altScreen">
+        <div class="instrument-top" style="width:100%">
+          <span class="screen-title">Altitude profile</span>
+          <span class="source-tag" id="altGraphSource">DEM WAITING</span>
+        </div>
+        <svg class="alt-graph" id="altGraph" viewBox="0 0 240 190" role="img" aria-label="Altitude and terrain line graph with highest and lowest points marked">
+          <title>Altitude and terrain profile</title>
+        </svg>
+        <div class="alt-stats">
+          <div class="alt-stat"><span>MAX ALT</span><strong id="maxAltStat">--</strong></div>
+          <div class="alt-stat"><span>MIN ALT</span><strong id="minAltStat">--</strong></div>
+          <div class="alt-stat"><span>MAX AGL</span><strong id="maxAglStat">--</strong></div>
+          <div class="alt-stat"><span>MIN AGL</span><strong id="minAglStat">--</strong></div>
+        </div>
+        <div class="cal-row">
+          <button type="button" id="calibrateButton">SET GROUND ZERO</button>
+          <button type="button" id="clearCalButton">CLEAR CAL</button>
+        </div>
+        <div class="terrain-note" id="terrainNote">Terrain is a 90 m DEM grid. Stand on the ground outdoors, then SET GROUND ZERO once so phone altitude datum matches the terrain.</div>
       </div>
 
       <div class="screen" id="windScreen">
@@ -500,6 +611,10 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
     </div>
 
     <div class="status sim" id="status" role="status" aria-live="polite">SIM DEMO · Values are generated examples, not sensor measurements.</div>
+    <section class="status logs" aria-label="Saved tracks">
+      <strong>Saved tracks</strong>
+      <div id="logList"></div>
+    </section>
     <footer class="disclaimer">Tap the instrument for focus view, tap again to exit. For interface evaluation only. Not a certified variometer, altimeter, navigation aid, or substitute for approved flight instruments.</footer>
   </main>
 
@@ -508,7 +623,7 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
       "use strict";
 
       const $ = id => document.getElementById(id);
-      const screens = ["flight", "map", "wind"];
+      const screens = ["flight", "map", "alt", "wind"];
       const tabs = Array.from(document.querySelectorAll(".mode-tab"));
       const plot = $("mapPlot");
       const svgNs = "http://www.w3.org/2000/svg";
@@ -535,7 +650,20 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
         distanceM: 0,
         altHistory: [],
         headingAbsoluteSeen: false,
-        wakeLock: null
+        wakeLock: null,
+        terrainElevation: NaN,
+        terrainSource: "DEM waiting",
+        agl: NaN,
+        datumOffset: 0,
+        datumCalibrated: false,
+        datumLat: NaN,
+        datumLon: NaN,
+        terrainCache: {},
+        terrainFetching: false,
+        terrainFetchPoint: null,
+        groundSamples: [],
+        altProfile: [],
+        altStats: { maxAlt: -Infinity, minAlt: Infinity, maxAgl: -Infinity, minAgl: Infinity }
       };
 
       function setStatus(message, kind) {
@@ -558,6 +686,7 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
         state.screen = name;
         screens.forEach(screen => $(`${screen}Screen`).classList.toggle("active", screen === name));
         tabs.forEach(tab => tab.setAttribute("aria-selected", String(tab.dataset.screen === name)));
+        if (name === "alt") drawAltGraph();
       }
 
       tabs.forEach(tab => tab.addEventListener("click", () => setMode(tab.dataset.screen)));
@@ -615,6 +744,148 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
         return value < 1000 ? `${Math.round(value)}<span class="unit"> m</span>` : `${(value / 1000).toFixed(2)}<span class="unit"> km</span>`;
       }
 
+      function loadTerrainCache() {
+        try {
+          const cache = JSON.parse(localStorage.getItem("chronoflight.terrainCache.v1") || "{}");
+          return cache && typeof cache === "object" ? cache : {};
+        } catch (error) { return {}; }
+      }
+      function saveTerrainCache() {
+        try {
+          const entries = Object.entries(state.terrainCache).slice(-300);
+          state.terrainCache = Object.fromEntries(entries);
+          localStorage.setItem("chronoflight.terrainCache.v1", JSON.stringify(state.terrainCache));
+        } catch (error) { /* Cache is a bonus, live lookup still works. */ }
+      }
+      function loadTerrainCalibration() {
+        try {
+          const cal = JSON.parse(localStorage.getItem("chronoflight.datumCal.v1") || "null");
+          if (cal && Number.isFinite(cal.offset)) {
+            state.datumOffset = cal.offset;
+            state.datumCalibrated = true;
+            state.datumLat = cal.lat;
+            state.datumLon = cal.lon;
+          }
+        } catch (error) { /* Uncalibrated is the safe default. */ }
+      }
+      function saveTerrainCalibration() {
+        try {
+          localStorage.setItem("chronoflight.datumCal.v1", JSON.stringify({
+            offset: state.datumOffset, lat: state.datumLat, lon: state.datumLon, savedAt: new Date().toISOString()
+          }));
+        } catch (error) { /* Calibration still applies this session. */ }
+      }
+      function computeAgl() {
+        return Number.isFinite(state.altitude) && Number.isFinite(state.terrainElevation)
+          ? state.altitude - state.terrainElevation - state.datumOffset
+          : NaN;
+      }
+      function resetAltProfile() {
+        state.altProfile = [];
+        state.altStats = { maxAlt: -Infinity, minAlt: Infinity, maxAgl: -Infinity, minAgl: Infinity };
+        state.groundSamples = [];
+        state.terrainElevation = NaN;
+        state.agl = NaN;
+        state.terrainSource = "DEM waiting";
+        state.terrainFetchPoint = null;
+      }
+      function updateAltProfile(point) {
+        if (state.datumCalibrated && Number.isFinite(state.datumLat) && Number.isFinite(point.lat) && Number.isFinite(point.lon)) {
+          const away = distanceMeters({ lat: state.datumLat, lon: state.datumLon }, point);
+          if (Math.hypot(away.east, away.north) > 200000) {
+            state.datumOffset = 0;
+            state.datumCalibrated = false;
+            state.terrainSource = "DEM · recalibrate";
+          }
+        }
+        state.agl = computeAgl();
+        if (Number.isFinite(state.altitude)) {
+          state.altStats.maxAlt = Math.max(state.altStats.maxAlt, state.altitude);
+          state.altStats.minAlt = Math.min(state.altStats.minAlt, state.altitude);
+        }
+        if (Number.isFinite(state.agl)) {
+          state.altStats.maxAgl = Math.max(state.altStats.maxAgl, state.agl);
+          state.altStats.minAgl = Math.min(state.altStats.minAgl, state.agl);
+        }
+        const time = point.time || Date.now();
+        const last = state.altProfile[state.altProfile.length - 1];
+        if (last && time - last.time < 900) return;
+        if (Number.isFinite(state.altitude)) {
+          state.altProfile.push({
+            time,
+            altitude: state.altitude,
+            terrain: Number.isFinite(state.terrainElevation) ? state.terrainElevation + state.datumOffset : NaN,
+            agl: state.agl
+          });
+          if (state.altProfile.length > 900) state.altProfile.shift();
+        }
+      }
+      async function fetchTerrainIfNeeded(point) {
+        if (!point || !Number.isFinite(point.lat) || !Number.isFinite(point.lon)) return;
+        const key = `${point.lat.toFixed(3)},${point.lon.toFixed(3)}`;
+        const cached = state.terrainCache[key];
+        if (Number.isFinite(cached)) {
+          state.terrainElevation = cached;
+          state.terrainSource = "DEM cache";
+          state.agl = computeAgl();
+          return;
+        }
+        if (state.terrainFetching) return;
+        if (state.terrainFetchPoint) {
+          const moved = distanceMeters(state.terrainFetchPoint, point);
+          if (Math.hypot(moved.east, moved.north) < 75 && Date.now() - state.terrainFetchPoint.time < 20000) return;
+        }
+        if (navigator.onLine === false) {
+          if (!Number.isFinite(state.terrainElevation)) state.terrainSource = "DEM offline";
+          return;
+        }
+        state.terrainFetching = true;
+        state.terrainFetchPoint = { lat: point.lat, lon: point.lon, time: Date.now() };
+        let elevation = NaN;
+        let source = "";
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 6000);
+          const response = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${point.lat.toFixed(6)}&longitude=${point.lon.toFixed(6)}`, { signal: controller.signal });
+          clearTimeout(timer);
+          if (!response.ok) throw new Error("DEM lookup failed");
+          const data = await response.json();
+          elevation = Array.isArray(data.elevation) ? data.elevation[0] : NaN;
+          source = "Copernicus DEM 90m";
+        } catch (error) {
+          try {
+            const response = await fetch(`https://api.open-elevation.com/api/v1/lookup?locations=${encodeURIComponent(`${point.lat.toFixed(6)},${point.lon.toFixed(6)}`)}`);
+            if (!response.ok) throw new Error("Fallback DEM failed");
+            const data = await response.json();
+            elevation = data.results && data.results[0] ? data.results[0].elevation : NaN;
+            source = "SRTM DEM fallback";
+          } catch (fallbackError) {
+            elevation = NaN;
+          }
+        }
+        state.terrainFetching = false;
+        if (Number.isFinite(elevation)) {
+          state.terrainElevation = elevation;
+          state.terrainSource = source;
+          state.terrainCache[key] = elevation;
+          saveTerrainCache();
+          state.agl = computeAgl();
+          const last = state.altProfile[state.altProfile.length - 1];
+          if (last) {
+            last.terrain = elevation + state.datumOffset;
+            last.agl = state.agl;
+          }
+          if (Number.isFinite(state.agl)) {
+            state.altStats.maxAgl = Math.max(state.altStats.maxAgl, state.agl);
+            state.altStats.minAgl = Math.min(state.altStats.minAgl, state.agl);
+          }
+        } else if (!Number.isFinite(state.terrainElevation)) {
+          state.terrainSource = "DEM unavailable";
+        }
+        renderReadouts();
+        drawAltGraph();
+      }
+
       function renderReadouts() {
         if (state.activity === "sail") {
           $("altitudeValue").textContent = Number.isFinite(state.speedMps) ? (state.speedMps * 1.94384).toFixed(1) : "--";
@@ -643,6 +914,14 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
         $("headingNote").textContent = state.simulated ? "DEVICE HEADING · SIMULATED" : "DEVICE HEADING · UNVERIFIED";
         $("mapSource").textContent = state.simulated ? "SIM TRACK" : "GPS TRACK";
         $("mapSummary").textContent = `${state.simulated ? "Simulated" : "Recorded"} track · ${state.track.length} fixes · ${state.waypoints.length} waypoint${state.waypoints.length === 1 ? "" : "s"} · ${state.savedWaypoints.length} saved`;
+        $("terrainValue").textContent = Number.isFinite(state.terrainElevation) ? `${fmtAltitude(state.terrainElevation)} ${state.imperial ? "ft" : "m"}` : "--";
+        $("aglValue").textContent = Number.isFinite(state.agl) ? `${fmtAltitude(state.agl)} ${state.imperial ? "ft" : "m"}` : "--";
+        $("aglValue").classList.toggle("low", Number.isFinite(state.agl) && state.agl < 30);
+        $("aglValue").classList.toggle("mid", Number.isFinite(state.agl) && state.agl >= 30 && state.agl < 80);
+        $("terrainSource").textContent = `${state.terrainSource}${state.datumCalibrated ? " · CAL" : " · UNCAL"}${state.simulated ? " · SIM ALT" : ""}`;
+        $("altGraphSource").textContent = state.simulated ? "SIM ALT · DEM" : state.datumCalibrated ? "GNSS · DEM CAL" : "GNSS · DEM UNCAL";
+        $("calibrateButton").disabled = state.simulated;
+        $("clearCalButton").disabled = !state.datumCalibrated;
         $("windValue").textContent = state.simulated
           ? `${state.activity === "sail" ? (state.windMps * 1.94384).toFixed(1) + " kn" : state.imperial ? (state.windMps * 2.23694).toFixed(1) + " mph" : state.windMps.toFixed(1) + " m/s"} · 270°`
           : "—";
@@ -655,9 +934,131 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
         return node;
       }
 
+      function drawAltGraph() {
+        const svg = $("altGraph");
+        if (!svg) return;
+        const unit = state.imperial ? "ft" : "m";
+        const stat = value => Number.isFinite(value) ? `${fmtAltitude(value)}${unit}` : "--";
+        $("maxAltStat").textContent = stat(state.altStats.maxAlt);
+        $("minAltStat").textContent = stat(state.altStats.minAlt);
+        $("maxAglStat").textContent = stat(state.altStats.maxAgl);
+        $("minAglStat").textContent = stat(state.altStats.minAgl);
+        $("terrainNote").textContent = state.datumCalibrated
+          ? `Ground datum calibrated, offset ${Math.round(state.datumOffset)} m. Cyan is altitude, amber is terrain, gap between lines is AGL. DEM grid is 90 m, so ridges and buildings are smoothed.`
+          : "Uncalibrated datum. Stand on the ground outdoors and SET GROUND ZERO once, Cyan is altitude, amber is terrain.";
+        svg.textContent = "";
+        const samples = state.altProfile.filter(sample => Number.isFinite(sample.altitude));
+        svg.appendChild(el("text", { x: 34, y: 12, class: "alt-legend-alt" }, "ALTITUDE"));
+        svg.appendChild(el("text", { x: 104, y: 12, class: "alt-legend-terrain" }, "TERRAIN"));
+        if (samples.length === 0) {
+          svg.appendChild(el("text", { x: 120, y: 100, "text-anchor": "middle", class: "alt-label" }, "Waiting for altitude samples"));
+          return;
+        }
+        const values = [];
+        samples.forEach(sample => {
+          values.push(sample.altitude);
+          if (Number.isFinite(sample.terrain)) values.push(sample.terrain);
+        });
+        let yMin = Math.min(...values);
+        let yMax = Math.max(...values);
+        const pad = Math.max(15, (yMax - yMin) * 0.15);
+        yMin -= pad;
+        yMax += pad;
+        const x0 = 34, x1 = 232, y0 = 20, y1 = 164;
+        const xFor = index => samples.length === 1 ? (x0 + x1) / 2 : x0 + (index / (samples.length - 1)) * (x1 - x0);
+        const yFor = value => y1 - ((value - yMin) / (yMax - yMin)) * (y1 - y0);
+        [yMax, (yMax + yMin) / 2, yMin].forEach(value => {
+          const y = yFor(value);
+          svg.appendChild(el("line", { x1: x0, y1: y, x2: x1, y2: y, class: "alt-grid" }));
+          svg.appendChild(el("text", { x: 2, y: y + 3, class: "alt-label" }, fmtAltitude(value)));
+        });
+        const both = samples.map((sample, index) => ({ sample, index })).filter(item => Number.isFinite(item.sample.terrain));
+        if (both.length >= 2) {
+          const top = both.map(item => `${xFor(item.index)},${yFor(item.sample.altitude)}`).join(" ");
+          const bottom = [...both].reverse().map(item => `${xFor(item.index)},${yFor(item.sample.terrain)}`).join(" ");
+          svg.appendChild(el("polygon", { points: `${top} ${bottom}`, class: "agl-fill" }));
+          svg.appendChild(el("polyline", { points: both.map(item => `${xFor(item.index)},${yFor(item.sample.terrain)}`).join(" "), class: "terrain-line" }));
+        }
+        svg.appendChild(el("polyline", {
+          points: samples.map((sample, index) => `${xFor(index)},${yFor(sample.altitude)}`).join(" "),
+          class: "alt-line"
+        }));
+        let maxIndex = 0, minIndex = 0;
+        samples.forEach((sample, index) => {
+          if (sample.altitude > samples[maxIndex].altitude) maxIndex = index;
+          if (sample.altitude < samples[minIndex].altitude) minIndex = index;
+        });
+        const marker = (index, label, className, dy) => {
+          const sample = samples[index];
+          const x = Math.max(48, Math.min(198, xFor(index)));
+          svg.appendChild(el("circle", { cx: xFor(index), cy: yFor(sample.altitude), r: 4, fill: className === "alt-max-label" ? "#2ee6a8" : "#ff4965" }));
+          svg.appendChild(el("text", { x, y: yFor(sample.altitude) + dy, "text-anchor": "middle", class: className }, `${label} ${fmtAltitude(sample.altitude)}${unit}`));
+        };
+        marker(maxIndex, "MAX", "alt-max-label", -9);
+        if (minIndex !== maxIndex) marker(minIndex, "MIN", "alt-min-label", 16);
+        const last = samples[samples.length - 1];
+        svg.appendChild(el("circle", { cx: xFor(samples.length - 1), cy: yFor(last.altitude), r: 3.5, fill: "#ffffff" }));
+        svg.appendChild(el("text", { x: x0, y: 182, class: "alt-label" }, `${samples.length} samples`));
+        svg.appendChild(el("text", { x: x1, y: 182, "text-anchor": "end", class: "alt-label" }, Number.isFinite(state.agl) ? `AGL ${fmtAltitude(state.agl)}${unit}` : "AGL --"));
+      }
+
+      function syncSavedRoute() {
+        if (!state.savedWaypoints.length) return false;
+        state.savedWaypoints = state.waypoints
+          .filter(point => Number.isFinite(point.lat) && Number.isFinite(point.lon))
+          .map(point => ({ name: point.name || "", lat: point.lat, lon: point.lon, east: point.east, north: point.north, time: point.time || Date.now(), demo: point.demo }));
+        try {
+          if (state.savedWaypoints.length) {
+            localStorage.setItem("chronoflight.waypoints.v1", JSON.stringify({ savedAt: new Date().toISOString(), activity: state.activity, waypoints: state.savedWaypoints }));
+          } else {
+            localStorage.removeItem("chronoflight.waypoints.v1");
+          }
+        } catch (error) { /* Current list still works for this session. */ }
+        return true;
+      }
+
+      function renderWaypointList() {
+        const list = $("waypointList");
+        if (!list) return;
+        $("waypointCount").textContent = `WAYPOINTS · ${state.waypoints.length}`;
+        $("clearWaypointsButton").disabled = state.waypoints.length === 0;
+        list.textContent = "";
+        if (state.waypoints.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "waypoint-empty";
+          empty.textContent = "No waypoints yet. Press MARK WP to add this position.";
+          list.appendChild(empty);
+          return;
+        }
+        state.waypoints.forEach((point, index) => {
+          const row = document.createElement("div");
+          row.className = "waypoint-row";
+          const main = document.createElement("div");
+          const name = document.createElement("span");
+          name.className = "waypoint-name";
+          name.textContent = `${index + 1}. ${point.name || `WP${index + 1}`}`;
+          const coords = document.createElement("span");
+          coords.className = "waypoint-coords";
+          coords.textContent = Number.isFinite(point.lat) && Number.isFinite(point.lon)
+            ? `${point.lat.toFixed(5)}, ${point.lon.toFixed(5)}`
+            : "Local plot point only";
+          main.append(name, coords);
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "waypoint-remove";
+          remove.dataset.index = String(index);
+          remove.textContent = "REMOVE";
+          remove.setAttribute("aria-label", `Remove ${point.name || `waypoint ${index + 1}`}`);
+          row.append(main, remove);
+          list.appendChild(row);
+        });
+      }
+
       function drawMap() {
         while (plot.firstChild) plot.removeChild(plot.firstChild);
-        const locations = [...state.track, ...state.waypoints];
+        const ref = state.simulated ? SIM_ORIGIN : state.origin;
+        const marks = state.waypoints.map(point => ref && Number.isFinite(point.lat) ? { ...point, ...distanceMeters(ref, point) } : point);
+        const locations = [...state.track, ...marks];
         if (locations.length === 0) {
           plot.appendChild(el("text", { class: "map-empty", x: 120, y: 120 }, "Start GPS or SIM to record a track"));
           $("routeMap").setAttribute("aria-label", "No track recorded");
@@ -685,7 +1086,7 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
           plot.appendChild(el("text", { class: "map-empty", x: 120, y: 192 }, "Move to build a track"));
         }
 
-        state.waypoints.forEach((point, index) => {
+        marks.forEach((point, index) => {
           const pos = toSvg(point);
           plot.appendChild(el("circle", { class: "waypoint-dot", cx: pos.x, cy: pos.y, r: 4 }));
           plot.appendChild(el("text", {
@@ -703,7 +1104,66 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
         $("mapDescription").textContent = `North is up and east is right. ${state.track.length} track fixes and ${state.waypoints.length} marked waypoints.`;
       }
 
+      const LOG_KEY = "chronoflight.logs.v1";
+      let logs = [], activeLog = null, lastSaved = 0, logReadFailed = false;
+      try { logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]"); } catch (error) { logReadFailed = true; }
+      if (!Array.isArray(logs)) logs = [];
+
+      function saveLogs() {
+        if (logReadFailed) return;
+        try { localStorage.setItem(LOG_KEY, JSON.stringify(logs)); lastSaved = Date.now(); }
+        catch (error) { setStatus("Could not save the track. Export older tracks, then delete them.", "error"); }
+      }
+      function logPoint(point) {
+        if (!activeLog) { activeLog = { id: Date.now(), points: [] }; logs.push(activeLog); }
+        const last = activeLog.points[activeLog.points.length - 1];
+        if (last && point.time - last[3] < 2000) return;
+        activeLog.points.push([+point.lat.toFixed(6), +point.lon.toFixed(6), Number.isFinite(point.altitude) ? Math.round(point.altitude * 10) / 10 : null, point.time]);
+        if (Date.now() - lastSaved > 10000) saveLogs();
+        if (activeLog.points.length < 3 || activeLog.points.length % 5 === 0) renderLogs();
+      }
+      function exportLog(log) {
+        const body = log.points.map(([lat, lon, ele, time]) => `<trkpt lat="${lat}" lon="${lon}">${ele === null ? "" : `<ele>${ele}</ele>`}<time>${new Date(time).toISOString()}</time></trkpt>`).join("\n");
+        const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="ChronoFlight" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>ChronoFlight ${new Date(log.id).toISOString()}</name><trkseg>\n${body}\n</trkseg></trk></gpx>`;
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([gpx], { type: "application/gpx+xml" }));
+        link.download = `chronoflight-${new Date(log.id).toISOString().slice(0, 16).replace(/[:T]/g, "-")}.gpx`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      }
+      function renderLogs() {
+        const list = $("logList");
+        list.textContent = logs.length ? "" : "No tracks yet. Press GPS to record one.";
+        [...logs].reverse().forEach(log => {
+          const row = document.createElement("div");
+          row.className = "log-row";
+          const label = document.createElement("span");
+          const minutes = log.points.length ? Math.round((log.points[log.points.length - 1][3] - log.points[0][3]) / 60000) : 0;
+          label.textContent = `${new Date(log.id).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} · ${minutes} min`;
+          const button = (text, action) => {
+            const node = document.createElement("button");
+            node.type = "button";
+            node.textContent = text;
+            node.addEventListener("click", action);
+            return node;
+          };
+          row.append(label, button("Export GPX", () => exportLog(log)), button("Delete", () => {
+            if (!confirm("Delete this track? This cannot be undone.")) return;
+            logs = logs.filter(item => item !== log);
+            if (activeLog === log) activeLog = null;
+            saveLogs();
+            renderLogs();
+          }));
+          list.appendChild(row);
+        });
+      }
+      window.addEventListener("pagehide", saveLogs);
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveLogs(); });
+
       function recordPosition(point) {
+        if (point.isGps) logPoint(point);
         state.previous = state.current;
         state.current = point;
         let localDelta = null;
@@ -754,12 +1214,24 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
         }
         if (Number.isFinite(point.heading)) state.heading = point.heading;
         state.altitude = point.altitude;
+        fetchTerrainIfNeeded(point);
+        updateAltProfile(point);
         state.track.push(point);
         if (state.track.length > 2000) state.track.shift();
         $("markButton").disabled = false;
         renderReadouts();
         drawMap();
+        drawAltGraph();
       }
+
+      async function keepAwake() {
+        try {
+          if (navigator.wakeLock && (!state.wakeLock || state.wakeLock.released)) state.wakeLock = await navigator.wakeLock.request("screen");
+        } catch (error) { /* Not supported or refused. */ }
+      }
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && (state.watchId !== null || document.body.classList.contains("focus"))) keepAwake();
+      });
 
       function stopSimulation() {
         if (state.simTimer !== null) clearInterval(state.simTimer);
@@ -770,19 +1242,24 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
         if (state.watchId !== null) {
           navigator.geolocation.clearWatch(state.watchId);
           state.watchId = null;
+          saveLogs();
+          renderLogs();
         }
         state.simulated = true;
         state.track = [];
-        state.waypoints = [
-          { east: 0, north: 0, ...eastNorthToLatLon(0, 0), name: "START" },
-          { east: 140, north: 190, ...eastNorthToLatLon(140, 190), name: "TURN" }
-        ];
+        if (state.waypoints.length === 0) {
+          state.waypoints = [
+            { east: 0, north: 0, ...eastNorthToLatLon(0, 0), name: "START", demo: true },
+            { east: 140, north: 190, ...eastNorthToLatLon(140, 190), name: "TURN", demo: true }
+          ];
+        }
         state.current = null;
         state.previous = null;
         state.origin = null;
         state.simTick = 0;
         state.distanceM = 0;
         state.altHistory = [];
+        resetAltProfile();
         $("stateDot").className = "dot sim";
         $("stateLabel").textContent = "SIM DEMO";
         $("simButton").textContent = "SIM ON";
@@ -793,6 +1270,7 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
         $("varioNote").textContent = "Demo signal · not a barometric vario";
         setStatus("SIM DEMO · Values are generated examples, not sensor measurements.", "sim");
         renderReadouts();
+        renderWaypointList();
         stopSimulation();
         const tick = () => {
           state.simTick += 1;
@@ -819,12 +1297,17 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
 
       function startGps() {
         stopSimulation();
+        saveLogs();
+        activeLog = null;
+        state.waypoints = state.waypoints.filter(point => !point.demo);
+        renderWaypointList();
+        keepAwake();
         state.distanceM = 0;
         state.altHistory = [];
+        resetAltProfile();
         if (!navigator.geolocation) {
           state.simulated = false;
           state.track = [];
-          state.waypoints = [];
           state.current = null;
           state.previous = null;
           state.altitude = NaN;
@@ -846,7 +1329,6 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
         }
         state.simulated = false;
         state.track = [];
-        state.waypoints = [];
         state.current = null;
         state.previous = null;
         state.origin = null;
@@ -893,6 +1375,14 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
             ? `GPS fix · ±${Math.round(c.accuracy)} m${Number.isFinite(c.altitudeAccuracy) ? ` · altitude ±${Math.round(c.altitudeAccuracy)} m` : ""} · altitude is not barometric.`
             : "GPS fix received, but this device/browser did not provide altitude.", "");
         }, error => {
+          if (error.code !== 1) {
+            state.climb = NaN; state.speedMps = NaN; state.altHistory = [];
+            $("stateDot").className = "dot error";
+            $("stateLabel").textContent = "GPS SIGNAL LOST";
+            setStatus("GPS signal lost. Altitude shown is the last fix. Still trying…", "error");
+            renderReadouts();
+            return;
+          }
           if (state.watchId !== null) navigator.geolocation.clearWatch(state.watchId);
           state.watchId = null;
           $("stateDot").className = "dot error";
@@ -918,6 +1408,8 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
         if (state.watchId !== null) {
           navigator.geolocation.clearWatch(state.watchId);
           state.watchId = null;
+          saveLogs();
+          renderLogs();
           $("gpsButton").textContent = "GPS";
           $("stateDot").className = "dot";
           $("stateLabel").textContent = "GPS STOPPED";
@@ -935,9 +1427,14 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
         const geo = Number.isFinite(state.current.lat) && Number.isFinite(state.current.lon)
           ? { lat: state.current.lat, lon: state.current.lon }
           : eastNorthToLatLon(state.current.east, state.current.north);
-        const point = { east: state.current.east, north: state.current.north, lat: geo.lat, lon: geo.lon, name: `WP${state.waypoints.length + 1}`, time: Date.now() };
+        const nextNumber = state.waypoints.reduce((highest, item) => {
+          const match = /^WP(\d+)$/.exec(item.name || "");
+          return match ? Math.max(highest, Number(match[1])) : highest;
+        }, 0) + 1;
+        const point = { east: state.current.east, north: state.current.north, lat: geo.lat, lon: geo.lon, name: `WP${nextNumber}`, demo: state.simulated, time: Date.now() };
         state.waypoints.push(point);
         renderReadouts();
+        renderWaypointList();
         drawMap();
         setMode("map");
         setStatus(`${point.name} marked at ${point.lat.toFixed(5)}, ${point.lon.toFixed(5)}. Press SAVE WP when ready, then MAPS.`, state.simulated ? "sim" : "");
@@ -948,12 +1445,36 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
         event.currentTarget.setAttribute("aria-pressed", String(state.imperial));
         event.currentTarget.textContent = state.imperial ? "UNITS ft" : "UNITS m";
         renderReadouts();
+        drawAltGraph();
+      });
+
+      $("waypointPanel").addEventListener("click", event => {
+        event.stopPropagation();
+        if (event.target.closest("#clearWaypointsButton")) {
+          if (state.waypoints.length === 0) return;
+          state.waypoints = [];
+          const synced = syncSavedRoute();
+          renderWaypointList();
+          renderReadouts();
+          drawMap();
+          setStatus(synced ? "All waypoints removed and the saved route cleared." : "All waypoints removed.", state.simulated ? "sim" : "");
+          return;
+        }
+        const button = event.target.closest(".waypoint-remove");
+        if (!button) return;
+        const removed = state.waypoints.splice(Number(button.dataset.index), 1)[0];
+        if (!removed) return;
+        const synced = syncSavedRoute();
+        renderWaypointList();
+        renderReadouts();
+        drawMap();
+        setStatus(`Removed ${removed.name || "waypoint"}. ${synced ? "Saved route updated." : "Press SAVE WP when the list is ready."}`, state.simulated ? "sim" : "");
       });
 
       $("saveButton").addEventListener("click", () => {
         const list = state.waypoints
           .filter(point => Number.isFinite(point.lat) && Number.isFinite(point.lon))
-          .map(point => ({ name: point.name || "", lat: point.lat, lon: point.lon, east: point.east, north: point.north, time: point.time || Date.now() }));
+          .map(point => ({ name: point.name || "", lat: point.lat, lon: point.lon, east: point.east, north: point.north, time: point.time || Date.now(), demo: point.demo }));
         if (list.length === 0) {
           setStatus("No waypoints with latitude and longitude to save yet. Mark one first.", "error");
           return;
@@ -969,10 +1490,10 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
       });
 
       $("mapsButton").addEventListener("click", () => {
-        const list = (state.savedWaypoints.length ? state.savedWaypoints : state.waypoints)
+        const list = (state.waypoints.length ? state.waypoints : state.savedWaypoints)
           .filter(point => Number.isFinite(point.lat) && Number.isFinite(point.lon));
         if (list.length === 0) {
-          setStatus("Nothing to send to Google Maps yet. Mark a waypoint, then SAVE WP.", "error");
+          setStatus("Nothing to send to Google Maps yet. Mark a waypoint first.", "error");
           return;
         }
         const place = point => encodeURIComponent(`${point.lat.toFixed(6)},${point.lon.toFixed(6)}`);
@@ -1009,9 +1530,44 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
       $("instrumentFace").addEventListener("click", async () => {
         const focused = document.body.classList.toggle("focus");
         try {
-          if (focused && navigator.wakeLock) state.wakeLock = await navigator.wakeLock.request("screen");
-          if (!focused && state.wakeLock) { await state.wakeLock.release(); state.wakeLock = null; }
+          if (focused) await keepAwake();
+          if (!focused && state.watchId === null && state.wakeLock) { await state.wakeLock.release(); state.wakeLock = null; }
         } catch (error) { /* Wake lock is a bonus, focus view still works without it. */ }
+      });
+
+      $("calibrateButton").addEventListener("click", event => {
+        event.stopPropagation();
+        if (state.simulated) {
+          setStatus("Ground zero cannot be set in SIM, because the altitude is invented. Start GPS outdoors on the ground first.", "error");
+          return;
+        }
+        if (!Number.isFinite(state.altitude) || !Number.isFinite(state.terrainElevation) || !state.current) {
+          setStatus("Need a GPS altitude and a terrain DEM value before ground zero can be set.", "error");
+          return;
+        }
+        state.datumOffset = state.altitude - state.terrainElevation;
+        state.datumCalibrated = true;
+        state.datumLat = state.current.lat;
+        state.datumLon = state.current.lon;
+        state.groundSamples = [];
+        saveTerrainCalibration();
+        state.agl = computeAgl();
+        renderReadouts();
+        drawAltGraph();
+        setStatus(`Ground zero set. Datum offset ${Math.round(state.datumOffset)} m, AGL now reads ${Math.round(state.agl)} m here.`);
+      });
+
+      $("clearCalButton").addEventListener("click", event => {
+        event.stopPropagation();
+        state.datumOffset = 0;
+        state.datumCalibrated = false;
+        state.datumLat = NaN;
+        state.datumLon = NaN;
+        try { localStorage.removeItem("chronoflight.datumCal.v1"); } catch (error) { /* Session clear still applies. */ }
+        state.agl = computeAgl();
+        renderReadouts();
+        drawAltGraph();
+        setStatus("Ground calibration cleared. AGL is uncalibrated until you set ground zero again.");
       });
 
       $("compassButton").addEventListener("click", async () => {
@@ -1055,11 +1611,16 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
       $("markButton").disabled = false;
       updateClock();
       setInterval(updateClock, 1000);
+      state.terrainCache = loadTerrainCache();
+      loadTerrainCalibration();
       state.savedWaypoints = loadSavedWaypoints();
+      if (state.savedWaypoints.length) state.waypoints = state.savedWaypoints.map(point => ({ ...point }));
+      renderLogs();
       startSimulation();
       if (state.savedWaypoints.length) {
-        setStatus(`SIM DEMO · ${state.savedWaypoints.length} saved waypoint${state.savedWaypoints.length === 1 ? "" : "s"} ready. Press MAPS to open the saved route.`, "sim");
+        setStatus(`SIM DEMO · Saved route loaded in the TRACK list with ${state.savedWaypoints.length} waypoint${state.savedWaypoints.length === 1 ? "" : "s"}. Remove points there, or press MAPS.`, "sim");
         renderReadouts();
+        renderWaypointList();
       }
     })();
   </script>
