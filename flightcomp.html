@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<!--
+THESIS: A phone-sized flight instrument prototype that makes sensor source and readiness impossible to confuse.
+OWN-WORLD: Inherit the dark graphite, cyan, amber, and red watch-instrument language of divecomp.html; use clear engraved-style scales, restrained rules, and high-contrast live values.
+STORY: The pilot sees altitude and climb/sink first, can inspect the GPS track and compass, and sees why wind is unavailable without airspeed.
+FIRST VIEWPORT: A persistent prototype warning, local clock, flight/route/wind tabs, a large altitude and GPS-climb instrument, speed/track/heading readouts, and touch-sized controls.
+FORM: Candidate 5 of seven grounded structures; a single instrument console with mode tabs. Staging: present-focused flight panel with the route and sensor limits one tap away. Seed e7516490.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#05080d">
+  <title>ChronoFlight — Flight Toolkit Prototype</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #05080d;
+      --panel: #0b121a;
+      --case: #141c24;
+      --line: #263647;
+      --accent: #00d9e8;
+      --warn: #ffb020;
+      --danger: #ff4965;
+      --safe: #00d782;
+      --text: #eef7f5;
+      --muted: #a0b3c2;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: max(14px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+      background: radial-gradient(circle at 50% 0, #142232 0, var(--bg) 56%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+    }
+
+    button { font: inherit; color: inherit; }
+
+    .app {
+      width: min(100%, 440px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 38px;
+    }
+
+    .wordmark {
+      font-size: 14px;
+      font-weight: 850;
+      letter-spacing: 1.7px;
+    }
+
+    .wordmark span { color: var(--accent); }
+
+    .local-clock {
+      color: #d3e0e8;
+      font-size: 12px;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: .5px;
+    }
+
+    .flight-state {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--warn);
+      flex: 0 0 auto;
+    }
+
+    .dot.sim { background: var(--accent); }
+    .dot.live { background: var(--safe); }
+    .dot.error { background: var(--danger); }
+
+    .safety-banner {
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 73, 101, .65);
+      border-radius: 8px;
+      background: rgba(106, 21, 39, .36);
+      color: #fff0f2;
+      font-size: 12px;
+      line-height: 1.4;
+      font-weight: 750;
+    }
+
+    .safety-banner strong {
+      color: #ff9aaa;
+      letter-spacing: .7px;
+    }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #080e14;
+      gap: 3px;
+    }
+
+    .mode-tab {
+      min-height: 42px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .8px;
+      cursor: pointer;
+    }
+
+    .mode-tab[aria-selected="true"] {
+      background: #152731;
+      color: var(--accent);
+      box-shadow: inset 0 0 0 1px rgba(0, 217, 232, .3);
+    }
+
+    button:focus-visible {
+      outline: 3px solid #fff;
+      outline-offset: 2px;
+    }
+
+    .instrument-face {
+      position: relative;
+      min-height: 355px;
+      overflow: hidden;
+      border: 8px solid #1b2633;
+      border-radius: 24px;
+      background: radial-gradient(circle at 50% 35%, #111d28, #080c11 76%);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, .45);
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      padding: 18px 16px 16px;
+    }
+
+    .screen.active { display: flex; }
+
+    #flightScreen {
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .instrument-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .screen-title, .eyebrow {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+    }
+
+    .source-tag {
+      border: 1px solid #42606d;
+      border-radius: 20px;
+      padding: 5px 8px;
+      color: var(--accent);
+      font-size: 9px;
+      font-weight: 850;
+      letter-spacing: .8px;
+      white-space: nowrap;
+    }
+
+    .altitude-block { text-align: center; padding-top: 6px; }
+
+    .altitude-value {
+      margin-top: 3px;
+      font-size: clamp(60px, 19vw, 82px);
+      line-height: .96;
+      font-weight: 820;
+      letter-spacing: -3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .unit { color: var(--muted); font-size: 15px; font-weight: 650; letter-spacing: 0; }
+
+    .altitude-caption {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .vario-line {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 12px;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .vario-label { color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .7px; }
+    .vario-note { margin-top: 3px; color: #b2c2cc; font-size: 10px; }
+    .vario-value { color: var(--safe); font-size: 27px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .vario-value.sink { color: var(--warn); }
+    .vario-value.still { color: var(--muted); }
+
+    .readout-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+    }
+
+    .readout {
+      min-width: 0;
+      padding: 4px 7px;
+      text-align: center;
+      border-right: 1px solid var(--line);
+    }
+
+    .readout:last-child { border-right: 0; }
+    .readout-label { color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .7px; }
+    .readout-value { margin-top: 4px; font-size: 17px; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    #mapScreen, #windScreen {
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+      justify-content: flex-start;
+    }
+
+    .route-map {
+      width: min(100%, 280px);
+      min-height: 0;
+      flex: 1 1 auto;
+      max-height: 270px;
+    }
+
+    .map-grid { fill: none; stroke: rgba(160, 179, 194, .23); stroke-width: 1; stroke-dasharray: 3 5; }
+    .map-axis { stroke: rgba(160, 179, 194, .4); stroke-width: 1; }
+    .map-cardinal { fill: var(--muted); font-size: 10px; font-weight: 800; text-anchor: middle; dominant-baseline: middle; }
+    .track-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .waypoint-dot { fill: var(--warn); stroke: var(--text); stroke-width: 1.5; }
+    .current-dot { fill: var(--danger); stroke: #fff; stroke-width: 1.5; }
+    .map-label { fill: var(--text); font-size: 9px; font-weight: 750; dominant-baseline: middle; }
+    .map-empty { fill: var(--muted); font-size: 10px; text-anchor: middle; dominant-baseline: middle; }
+
+    .map-summary {
+      max-width: 100%;
+      color: var(--muted);
+      font-size: 10px;
+      text-align: center;
+    }
+
+    .compass-wrap {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: min(56vw, 190px);
+      aspect-ratio: 1;
+      margin: 4px auto;
+      border: 1px dashed #35505e;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0, 217, 232, .04), transparent 68%);
+    }
+
+    .compass-cardinal { position: absolute; color: var(--muted); font-size: 12px; font-weight: 850; }
+    .compass-n { top: 9px; color: var(--danger); }
+    .compass-s { bottom: 9px; }
+    .compass-e { right: 12px; }
+    .compass-w { left: 12px; }
+    .compass-needle {
+      width: 0;
+      height: 0;
+      border-left: 10px solid transparent;
+      border-right: 10px solid transparent;
+      border-bottom: 68px solid var(--accent);
+      transform-origin: 50% 50%;
+    }
+
+    .heading-value { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .wind-status {
+      width: 100%;
+      padding: 14px 12px;
+      border: 1px solid rgba(255, 176, 32, .55);
+      border-radius: 8px;
+      background: rgba(90, 59, 12, .24);
+      text-align: center;
+      color: #ffe4b0;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .wind-value { margin: 10px 0; color: var(--warn); font-size: 32px; font-weight: 850; font-variant-numeric: tabular-nums; }
+    .wind-caption { color: var(--muted); font-size: 10px; line-height: 1.5; text-align: center; }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .control {
+      min-height: 48px;
+      border: 1px solid #34495a;
+      border-radius: 9px;
+      background: linear-gradient(145deg, #1b2835, #111920);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 850;
+      letter-spacing: .6px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .control.primary { border-color: #17626a; color: var(--accent); }
+    .control:active { transform: translateY(1px); }
+    .control:disabled { color: #7d8c97; border-color: #34404a; cursor: not-allowed; }
+
+    .status {
+      min-height: 35px;
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(11, 18, 26, .8);
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    .status.error { border-color: rgba(255, 73, 101, .55); color: #ffbdc7; }
+    .status.sim { border-color: rgba(0, 217, 232, .35); color: #a8edf1; }
+
+    .disclaimer {
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    @media (max-height: 720px) {
+      .app { gap: 8px; }
+      .instrument-face { min-height: 320px; }
+      .screen { padding: 13px; }
+      .route-map { max-height: 235px; }
+    }
+
+    @media (max-width: 360px) {
+      .wordmark { font-size: 12px; letter-spacing: 1.2px; }
+      .flight-state { font-size: 9px; letter-spacing: .7px; }
+      .local-clock { font-size: 11px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topline">
+      <div class="wordmark">CHRONO<span>FLIGHT</span></div>
+      <time class="local-clock" id="localClock" aria-label="Device local time">--:--:--</time>
+      <div class="flight-state"><span class="dot sim" id="stateDot"></span><span id="stateLabel">SIM DEMO</span></div>
+    </header>
+
+    <div class="safety-banner" role="note">
+      <strong>PROTOTYPE — NOT FOR FLIGHT USE.</strong> GPS-derived altitude and climb are not certified instruments. Use approved flight equipment.
+    </div>
+
+    <nav class="mode-tabs" aria-label="Flight toolkit screens">
+      <button class="mode-tab" type="button" data-screen="flight" aria-selected="true">FLIGHT</button>
+      <button class="mode-tab" type="button" data-screen="map" aria-selected="false">TRACK</button>
+      <button class="mode-tab" type="button" data-screen="wind" aria-selected="false">WIND / HDG</button>
+    </nav>
+
+    <section class="instrument-face" aria-label="Flight toolkit readings">
+      <div class="screen active" id="flightScreen">
+        <div class="instrument-top">
+          <span class="screen-title">Flight instruments</span>
+          <span class="source-tag" id="altSource">SIMULATED</span>
+        </div>
+        <div class="altitude-block">
+          <div class="altitude-value"><span id="altitudeValue">642</span><span class="unit" id="altitudeUnit"> m</span></div>
+          <div class="altitude-caption" id="altitudeCaption">GPS ALTITUDE · SIMULATED</div>
+        </div>
+        <div class="vario-line">
+          <div>
+            <div class="vario-label">CLIMB / SINK · GPS TREND</div>
+            <div class="vario-note" id="varioNote">Demo signal · not a barometric vario</div>
+          </div>
+          <div class="vario-value" id="varioValue">+0.8<span class="unit"> m/s</span></div>
+        </div>
+        <div class="readout-row">
+          <div class="readout"><div class="readout-label">GROUND SPEED</div><div class="readout-value" id="speedValue">10.8 m/s</div></div>
+          <div class="readout"><div class="readout-label">GPS TRACK</div><div class="readout-value" id="trackValue">074°</div></div>
+          <div class="readout"><div class="readout-label">HEADING</div><div class="readout-value" id="headingSmall">082°</div></div>
+        </div>
+      </div>
+
+      <div class="screen" id="mapScreen">
+        <div class="instrument-top" style="width:100%">
+          <span class="screen-title">Flight track</span>
+          <span class="source-tag" id="mapSource">SIM TRACK</span>
+        </div>
+        <svg class="route-map" id="routeMap" viewBox="0 0 240 240" role="img" aria-label="Simulated flight track">
+          <title>Flight track and saved waypoints</title>
+          <desc id="mapDescription">North is up. East is right.</desc>
+          <line class="map-axis" x1="38" y1="120" x2="202" y2="120"></line>
+          <line class="map-axis" x1="120" y1="38" x2="120" y2="202"></line>
+          <circle class="map-grid" cx="120" cy="120" r="40"></circle>
+          <circle class="map-grid" cx="120" cy="120" r="80"></circle>
+          <text class="map-cardinal" x="120" y="16">N</text>
+          <text class="map-cardinal" x="228" y="120">E</text>
+          <text class="map-cardinal" x="120" y="230">S</text>
+          <text class="map-cardinal" x="12" y="120">W</text>
+          <g id="mapPlot"></g>
+        </svg>
+        <div class="map-summary" id="mapSummary">Simulated track · 2 demo waypoints</div>
+      </div>
+
+      <div class="screen" id="windScreen">
+        <div class="instrument-top" style="width:100%">
+          <span class="screen-title">Heading &amp; wind</span>
+          <span class="source-tag" id="headingSource">SIMULATED</span>
+        </div>
+        <div class="compass-wrap" aria-label="Compass heading">
+          <span class="compass-cardinal compass-n">N</span>
+          <span class="compass-cardinal compass-e">E</span>
+          <span class="compass-cardinal compass-s">S</span>
+          <span class="compass-cardinal compass-w">W</span>
+          <div class="compass-needle" id="compassNeedle"></div>
+        </div>
+        <div class="heading-value" id="headingLarge">082°</div>
+        <div class="eyebrow" id="headingNote">DEVICE HEADING · SIMULATED</div>
+        <div class="wind-status" id="windStatus">
+          <strong id="windHeadline">SIMULATED WIND</strong>
+          <div class="wind-value" id="windValue">3.2 m/s · 270°</div>
+          <span id="windDetail">Example only · no live wind sensor data</span>
+        </div>
+        <div class="wind-caption">A real wind estimate needs airspeed plus a calibrated heading and GPS velocity. This page has no airspeed input.</div>
+      </div>
+    </section>
+
+    <div class="controls">
+      <button class="control primary" type="button" id="simButton">SIM DEMO ON</button>
+      <button class="control" type="button" id="gpsButton">START GPS</button>
+      <button class="control" type="button" id="markButton" disabled>MARK WAYPOINT</button>
+      <button class="control" type="button" id="unitButton" aria-pressed="false">METRIC · m</button>
+      <button class="control" type="button" id="compassButton">ENABLE COMPASS</button>
+    </div>
+
+    <div class="status sim" id="status" role="status" aria-live="polite">SIM DEMO · Values are generated examples, not sensor measurements.</div>
+    <footer class="disclaimer">For interface evaluation only. Not a certified variometer, altimeter, navigation aid, or substitute for approved flight instruments.</footer>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const $ = id => document.getElementById(id);
+      const screens = ["flight", "map", "wind"];
+      const tabs = Array.from(document.querySelectorAll(".mode-tab"));
+      const plot = $("mapPlot");
+      const svgNs = "http://www.w3.org/2000/svg";
+      const state = {
+        screen: "flight",
+        simulated: true,
+        imperial: false,
+        watchId: null,
+        simTimer: null,
+        simTick: 0,
+        current: null,
+        previous: null,
+        origin: null,
+        track: [],
+        waypoints: [],
+        heading: 82,
+        trackBearing: 74,
+        altitude: 642,
+        climb: 0.8,
+        speedMps: 10.8,
+        windMps: 3.2
+      };
+
+      function setStatus(message, kind) {
+        $("status").textContent = message;
+        $("status").className = `status${kind ? ` ${kind}` : ""}`;
+      }
+
+      function updateClock() {
+        const now = new Date();
+        $("localClock").dateTime = now.toISOString();
+        $("localClock").textContent = new Intl.DateTimeFormat(undefined, {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hourCycle: "h23"
+        }).format(now);
+      }
+
+      function setMode(name) {
+        state.screen = name;
+        screens.forEach(screen => $(`${screen}Screen`).classList.toggle("active", screen === name));
+        tabs.forEach(tab => tab.setAttribute("aria-selected", String(tab.dataset.screen === name)));
+      }
+
+      tabs.forEach(tab => tab.addEventListener("click", () => setMode(tab.dataset.screen)));
+
+      const distanceMeters = (a, b) => {
+        const rad = Math.PI / 180;
+        const dLat = (b.lat - a.lat) * rad;
+        const dLon = ((b.lon - a.lon + 540) % 360 - 180) * rad;
+        const meanLat = ((a.lat + b.lat) / 2) * rad;
+        return {
+          east: dLon * Math.cos(meanLat) * 6371000,
+          north: dLat * 6371000
+        };
+      };
+
+      function localPosition(coords) {
+        if (!state.origin) state.origin = { lat: coords.latitude, lon: coords.longitude };
+        return distanceMeters(state.origin, { lat: coords.latitude, lon: coords.longitude });
+      }
+
+      function fmtAltitude(value) {
+        if (!Number.isFinite(value)) return "--";
+        return state.imperial ? String(Math.round(value * 3.28084)) : String(Math.round(value));
+      }
+
+      function fmtSpeed(value) {
+        if (!Number.isFinite(value)) return "--";
+        return state.imperial ? `${(value * 2.23694).toFixed(1)} mph` : `${value.toFixed(1)} m/s`;
+      }
+
+      function fmtClimb(value) {
+        if (!Number.isFinite(value)) return "--";
+        const converted = state.imperial ? value * 196.8504 : value;
+        return `${converted >= 0 ? "+" : ""}${converted.toFixed(1)}<span class="unit"> ${state.imperial ? "ft/min" : "m/s"}</span>`;
+      }
+
+      function renderReadouts() {
+        $("altitudeValue").textContent = fmtAltitude(state.altitude);
+        $("altitudeUnit").textContent = state.imperial ? " ft" : " m";
+        $("speedValue").textContent = fmtSpeed(state.speedMps);
+        $("trackValue").textContent = Number.isFinite(state.trackBearing) ? `${String(Math.round(state.trackBearing) % 360).padStart(3, "0")}°` : "---°";
+        $("headingSmall").textContent = Number.isFinite(state.heading) ? `${String(Math.round(state.heading) % 360).padStart(3, "0")}°` : "---°";
+        $("headingLarge").textContent = Number.isFinite(state.heading) ? `${String(Math.round(state.heading) % 360).padStart(3, "0")}°` : "---°";
+        $("compassNeedle").style.transform = `rotate(${state.heading}deg)`;
+        $("varioValue").innerHTML = fmtClimb(state.climb);
+        $("varioValue").classList.toggle("sink", state.climb < -0.15);
+        $("varioValue").classList.toggle("still", Math.abs(state.climb) <= 0.15);
+        $("altitudeCaption").textContent = state.simulated ? "GPS ALTITUDE · SIMULATED" : "GNSS ALTITUDE · UNVERIFIED";
+        $("altSource").textContent = state.simulated ? "SIMULATED" : "GNSS";
+        $("headingSource").textContent = state.simulated ? "SIMULATED" : "DEVICE SENSOR";
+        $("headingNote").textContent = state.simulated ? "DEVICE HEADING · SIMULATED" : "DEVICE HEADING · UNVERIFIED";
+        $("mapSource").textContent = state.simulated ? "SIM TRACK" : "GPS TRACK";
+        $("mapSummary").textContent = `${state.simulated ? "Simulated" : "Recorded"} track · ${state.track.length} fixes · ${state.waypoints.length} waypoint${state.waypoints.length === 1 ? "" : "s"}`;
+        $("windValue").textContent = state.simulated
+          ? `${state.imperial ? (state.windMps * 2.23694).toFixed(1) + " mph" : state.windMps.toFixed(1) + " m/s"} · 270°`
+          : "—";
+      }
+
+      function el(tag, attrs, text) {
+        const node = document.createElementNS(svgNs, tag);
+        Object.entries(attrs || {}).forEach(([key, value]) => node.setAttribute(key, String(value)));
+        if (text) node.textContent = text;
+        return node;
+      }
+
+      function drawMap() {
+        while (plot.firstChild) plot.removeChild(plot.firstChild);
+        const locations = [...state.track, ...state.waypoints];
+        if (locations.length === 0) {
+          plot.appendChild(el("text", { class: "map-empty", x: 120, y: 120 }, "Start GPS or SIM to record a track"));
+          $("routeMap").setAttribute("aria-label", "No track recorded");
+          $("mapDescription").textContent = "North is up and east is right. No track points have been recorded.";
+          return;
+        }
+
+        const current = state.track[state.track.length - 1];
+        const all = current ? [...locations, current] : locations;
+        const eastExtent = Math.max(20, ...all.map(point => Math.abs(point.east)));
+        const northExtent = Math.max(20, ...all.map(point => Math.abs(point.north)));
+        const scale = 76 / Math.max(eastExtent, northExtent);
+        const toSvg = point => ({ x: 120 + point.east * scale, y: 120 - point.north * scale });
+
+        if (state.track.length > 1) {
+          const line = el("polyline", {
+            class: "track-line",
+            points: state.track.map(point => {
+              const pos = toSvg(point);
+              return `${pos.x},${pos.y}`;
+            }).join(" ")
+          });
+          plot.appendChild(line);
+        } else {
+          plot.appendChild(el("text", { class: "map-empty", x: 120, y: 192 }, "Move to build a track"));
+        }
+
+        state.waypoints.forEach((point, index) => {
+          const pos = toSvg(point);
+          plot.appendChild(el("circle", { class: "waypoint-dot", cx: pos.x, cy: pos.y, r: 4 }));
+          plot.appendChild(el("text", {
+            class: "map-label",
+            x: Math.min(202, pos.x + 7),
+            y: Math.max(42, pos.y - 7)
+          }, point.name || `WP${index + 1}`));
+        });
+
+        if (current) {
+          const pos = toSvg(current);
+          plot.appendChild(el("circle", { class: "current-dot", cx: pos.x, cy: pos.y, r: 4 }));
+        }
+        $("routeMap").setAttribute("aria-label", `${state.track.length} track fixes and ${state.waypoints.length} waypoints, north up`);
+        $("mapDescription").textContent = `North is up and east is right. ${state.track.length} track fixes and ${state.waypoints.length} marked waypoints.`;
+      }
+
+      function recordPosition(point) {
+        state.previous = state.current;
+        state.current = point;
+        let localDelta = null;
+        if (state.track.length === 0) {
+          state.origin = point.isGps ? { lat: point.lat, lon: point.lon } : null;
+          point.east = 0;
+          point.north = 0;
+        } else if (point.isGps && state.origin) {
+          const local = distanceMeters(state.origin, { lat: point.lat, lon: point.lon });
+          point.east = local.east;
+          point.north = local.north;
+          if (state.previous && state.previous.isGps) {
+            localDelta = distanceMeters(
+              { lat: state.previous.lat, lon: state.previous.lon },
+              { lat: point.lat, lon: point.lon }
+            );
+          }
+        }
+
+        if (state.previous && Number.isFinite(state.previous.altitude) && Number.isFinite(point.altitude)) {
+          const elapsed = (point.time - state.previous.time) / 1000;
+          if (elapsed > 0.5 && elapsed < 60) {
+            const instantClimb = (point.altitude - state.previous.altitude) / elapsed;
+            state.climb = Number.isFinite(state.climb)
+              ? state.climb * 0.65 + instantClimb * 0.35
+              : instantClimb;
+          }
+        } else {
+          state.climb = NaN;
+        }
+
+        state.speedMps = Number.isFinite(point.speed) ? point.speed : NaN;
+        if (Number.isFinite(point.track)) {
+          state.trackBearing = point.track;
+        } else if (localDelta && Math.hypot(localDelta.east, localDelta.north) > 3) {
+          state.trackBearing = (Math.atan2(localDelta.east, localDelta.north) * 180 / Math.PI + 360) % 360;
+        } else {
+          state.trackBearing = NaN;
+        }
+        if (Number.isFinite(point.heading)) state.heading = point.heading;
+        state.altitude = point.altitude;
+        state.track.push(point);
+        if (state.track.length > 120) state.track.shift();
+        $("markButton").disabled = false;
+        renderReadouts();
+        drawMap();
+      }
+
+      function stopSimulation() {
+        if (state.simTimer !== null) clearInterval(state.simTimer);
+        state.simTimer = null;
+      }
+
+      function startSimulation() {
+        if (state.watchId !== null) {
+          navigator.geolocation.clearWatch(state.watchId);
+          state.watchId = null;
+        }
+        state.simulated = true;
+        state.track = [];
+        state.waypoints = [
+          { east: 0, north: 0, name: "START" },
+          { east: 140, north: 190, name: "TURN" }
+        ];
+        state.current = null;
+        state.previous = null;
+        state.origin = null;
+        state.simTick = 0;
+        $("stateDot").className = "dot sim";
+        $("stateLabel").textContent = "SIM DEMO";
+        $("simButton").textContent = "SIM DEMO ON";
+        $("gpsButton").textContent = "START GPS";
+        $("markButton").disabled = false;
+        $("windHeadline").textContent = "SIMULATED WIND";
+        $("windDetail").textContent = "Example only · no live wind sensor data";
+        $("varioNote").textContent = "Demo signal · not a barometric vario";
+        setStatus("SIM DEMO · Values are generated examples, not sensor measurements.", "sim");
+        renderReadouts();
+        stopSimulation();
+        const tick = () => {
+          state.simTick += 1;
+          const t = state.simTick;
+          const angle = t / 42;
+          const east = 95 * Math.sin(angle) + t * 1.8;
+          const north = 100 * (1 - Math.cos(angle)) + t * 1.1;
+          const altitude = 642 + 16 * Math.sin(t / 12);
+          recordPosition({
+            east,
+            north,
+            altitude,
+            speed: 10.8 + 1.3 * Math.sin(t / 8),
+            track: (68 + t * 1.7) % 360,
+            heading: (82 + t * 1.2) % 360,
+            time: Date.now(),
+            isGps: false
+          });
+        };
+        tick();
+        state.simTimer = setInterval(tick, 1000);
+      }
+
+      function startGps() {
+        stopSimulation();
+        if (!navigator.geolocation) {
+          state.simulated = false;
+          state.track = [];
+          state.waypoints = [];
+          state.current = null;
+          state.previous = null;
+          state.altitude = NaN;
+          state.climb = NaN;
+          state.speedMps = NaN;
+          state.trackBearing = NaN;
+          state.heading = NaN;
+          $("stateDot").className = "dot error";
+          $("stateLabel").textContent = "GPS UNAVAILABLE";
+          $("simButton").textContent = "START SIM";
+          $("gpsButton").textContent = "RETRY GPS";
+          $("markButton").disabled = true;
+          $("windHeadline").textContent = "WIND UNAVAILABLE";
+          $("windDetail").textContent = "Requires live airspeed and a calibrated heading source.";
+          renderReadouts();
+          drawMap();
+          setStatus("This browser does not provide geolocation. Re-enable SIM DEMO to view example data.", "error");
+          return;
+        }
+        state.simulated = false;
+        state.track = [];
+        state.waypoints = [];
+        state.current = null;
+        state.previous = null;
+        state.origin = null;
+        state.altitude = NaN;
+        state.climb = NaN;
+        state.speedMps = NaN;
+        state.trackBearing = NaN;
+        state.heading = NaN;
+        $("stateDot").className = "dot";
+        $("stateLabel").textContent = "WAITING FOR GPS";
+        $("simButton").textContent = "START SIM";
+        $("gpsButton").textContent = "GPS ACTIVE";
+        $("markButton").disabled = true;
+        $("windHeadline").textContent = "WIND UNAVAILABLE";
+        $("windValue").textContent = "—";
+        $("windDetail").textContent = "Requires live airspeed and a calibrated heading source.";
+        $("varioNote").textContent = "GNSS altitude difference · noisy and unverified";
+        setStatus("Waiting for location permission and a GPS fix. GPS altitude and derived climb are not flight-grade.", "");
+        renderReadouts();
+        drawMap();
+        state.watchId = navigator.geolocation.watchPosition(position => {
+          const c = position.coords;
+          const point = {
+            lat: c.latitude,
+            lon: c.longitude,
+            altitude: Number.isFinite(c.altitude) ? c.altitude : NaN,
+            speed: Number.isFinite(c.speed) ? Math.max(0, c.speed) : NaN,
+            track: Number.isFinite(c.heading) ? c.heading : NaN,
+            heading: NaN,
+            accuracy: c.accuracy,
+            time: position.timestamp || Date.now(),
+            isGps: true
+          };
+          recordPosition(point);
+          $("stateDot").className = "dot live";
+          $("stateLabel").textContent = "GPS FIX";
+          $("markButton").disabled = false;
+          setStatus(Number.isFinite(c.altitude)
+            ? `GPS fix · horizontal accuracy ±${Math.round(c.accuracy)} m · altitude is not barometric.`
+            : "GPS fix received, but this device/browser did not provide altitude.", "");
+        }, error => {
+          if (state.watchId !== null) navigator.geolocation.clearWatch(state.watchId);
+          state.watchId = null;
+          $("stateDot").className = "dot error";
+          $("stateLabel").textContent = "GPS ERROR";
+          $("gpsButton").textContent = "RETRY GPS";
+          setStatus(`GPS error: ${error.message}. Check location permission or return to SIM DEMO.`, "error");
+        }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 });
+      }
+
+      $("simButton").addEventListener("click", () => {
+        if (state.simulated && state.simTimer !== null) {
+          stopSimulation();
+          $("stateDot").className = "dot";
+          $("stateLabel").textContent = "PAUSED";
+          $("simButton").textContent = "START SIM";
+          setStatus("Simulation paused. Readings remain examples, not sensor measurements.", "");
+          return;
+        }
+        startSimulation();
+      });
+
+      $("gpsButton").addEventListener("click", () => {
+        if (state.watchId !== null) {
+          navigator.geolocation.clearWatch(state.watchId);
+          state.watchId = null;
+          $("gpsButton").textContent = "START GPS";
+          $("stateDot").className = "dot";
+          $("stateLabel").textContent = "GPS STOPPED";
+          setStatus("GPS tracking stopped.", "");
+          return;
+        }
+        startGps();
+      });
+
+      $("markButton").addEventListener("click", () => {
+        if (!state.current || !Number.isFinite(state.current.east) || !Number.isFinite(state.current.north)) {
+          setStatus("No current position to mark. Start GPS or SIM DEMO first.", "error");
+          return;
+        }
+        const point = { east: state.current.east, north: state.current.north, name: `WP${state.waypoints.length + 1}` };
+        state.waypoints.push(point);
+        renderReadouts();
+        drawMap();
+        setMode("map");
+        setStatus(`${point.name} marked on the local track map. This is prototype data only.`, state.simulated ? "sim" : "");
+      });
+
+      $("unitButton").addEventListener("click", event => {
+        state.imperial = !state.imperial;
+        event.currentTarget.setAttribute("aria-pressed", String(state.imperial));
+        event.currentTarget.textContent = state.imperial ? "IMPERIAL · ft" : "METRIC · m";
+        renderReadouts();
+      });
+
+      $("compassButton").addEventListener("click", async () => {
+        if (typeof DeviceOrientationEvent === "undefined") {
+          setStatus("Device orientation is not available in this browser.", "error");
+          return;
+        }
+        if (typeof DeviceOrientationEvent.requestPermission === "function") {
+          try {
+            const permission = await DeviceOrientationEvent.requestPermission();
+            if (permission !== "granted") {
+              setStatus("Compass permission was not granted. Check browser settings or use approved flight instruments.", "error");
+              return;
+            }
+          } catch (error) {
+            setStatus(`Compass permission failed: ${error.message}`, "error");
+            return;
+          }
+        }
+        setStatus("Compass access requested. Any browser heading remains uncalibrated and unverified.", "");
+      });
+
+      function acceptHeading(event) {
+        if (state.simulated) return;
+        let heading = Number.isFinite(event.webkitCompassHeading)
+          ? event.webkitCompassHeading
+          : Number.isFinite(event.alpha) ? (360 - event.alpha) % 360 : NaN;
+        if (Number.isFinite(heading)) {
+          state.heading = heading;
+          $("headingSource").textContent = "DEVICE SENSOR";
+          $("headingNote").textContent = "DEVICE HEADING · UNVERIFIED";
+          renderReadouts();
+        }
+      }
+
+      window.addEventListener("deviceorientationabsolute", acceptHeading);
+      window.addEventListener("deviceorientation", acceptHeading);
+      $("markButton").disabled = false;
+      updateClock();
+      setInterval(updateClock, 1000);
+      startSimulation();
+    })();
+  </script>
+</body>
+</html>
