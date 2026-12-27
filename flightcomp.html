@@ -44,7 +44,7 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
     button { font: inherit; color: inherit; }
 
     .app {
-      width: min(100%, 440px);
+      width: min(100%, 540px);
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -146,9 +146,22 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
       outline-offset: 2px;
     }
 
+    .console {
+      display: grid;
+      grid-template-columns: 54px minmax(0, 1fr) 54px;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .side-controls { display: flex; flex-direction: column; gap: 8px; }
+    body.focus .topline, body.focus .safety-banner, body.focus .mode-tabs,
+    body.focus .status, body.focus .disclaimer { display: none; }
+    body.focus .app { width: min(100%, 680px); }
+    body.focus .console { flex: 1; }
+    body.focus .instrument-face { min-height: calc(100dvh - 36px); }
+
     .instrument-face {
       position: relative;
-      min-height: 355px;
+      min-height: 450px;
       overflow: hidden;
       border: 8px solid #1b2633;
       border-radius: 24px;
@@ -200,7 +213,7 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
 
     .altitude-value {
       margin-top: 3px;
-      font-size: clamp(60px, 19vw, 82px);
+      font-size: clamp(52px, 16vw, 76px);
       line-height: .96;
       font-weight: 820;
       letter-spacing: -3px;
@@ -323,21 +336,19 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
     .wind-value { margin: 10px 0; color: var(--warn); font-size: 32px; font-weight: 850; font-variant-numeric: tabular-nums; }
     .wind-caption { color: var(--muted); font-size: 10px; line-height: 1.5; text-align: center; }
 
-    .controls {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 9px;
-    }
-
     .control {
-      min-height: 48px;
+      flex: 1 1 0;
+      min-height: 64px;
       border: 1px solid #34495a;
-      border-radius: 9px;
+      border-radius: 16px;
       background: linear-gradient(145deg, #1b2835, #111920);
       color: var(--text);
-      font-size: 11px;
+      padding: 6px 3px;
+      font-size: 10px;
       font-weight: 850;
-      letter-spacing: .6px;
+      line-height: 1.2;
+      letter-spacing: .4px;
+      overflow-wrap: anywhere;
       cursor: pointer;
       touch-action: manipulation;
     }
@@ -369,12 +380,14 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
 
     @media (max-height: 720px) {
       .app { gap: 8px; }
-      .instrument-face { min-height: 320px; }
+      .instrument-face { min-height: 390px; }
       .screen { padding: 13px; }
       .route-map { max-height: 235px; }
     }
 
-    @media (max-width: 360px) {
+    @media (max-width: 380px) {
+      .console { grid-template-columns: 46px minmax(0, 1fr) 46px; gap: 6px; }
+      .control { font-size: 9px; border-radius: 14px; }
       .wordmark { font-size: 12px; letter-spacing: 1.2px; }
       .flight-state { font-size: 9px; letter-spacing: .7px; }
       .local-clock { font-size: 11px; }
@@ -403,10 +416,17 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
       <button class="mode-tab" type="button" data-screen="wind" aria-selected="false">WIND / HDG</button>
     </nav>
 
-    <section class="instrument-face" aria-label="Flight toolkit readings">
+    <div class="console">
+      <div class="side-controls" aria-label="Recording controls">
+        <button class="control primary" type="button" id="simButton">SIM ON</button>
+        <button class="control" type="button" id="gpsButton">GPS</button>
+        <button class="control" type="button" id="markButton" disabled>MARK WP</button>
+        <button class="control" type="button" id="saveButton">SAVE WP</button>
+      </div>
+    <section class="instrument-face" id="instrumentFace" title="Tap for focus view" aria-label="Flight toolkit readings">
       <div class="screen active" id="flightScreen">
         <div class="instrument-top">
-          <span class="screen-title">Flight instruments</span>
+          <span class="screen-title" id="screenTitle">Flight instruments</span>
           <span class="source-tag" id="altSource">SIMULATED</span>
         </div>
         <div class="altitude-block">
@@ -415,14 +435,14 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
         </div>
         <div class="vario-line">
           <div>
-            <div class="vario-label">CLIMB / SINK · GPS TREND</div>
+            <div class="vario-label" id="varioLabel">CLIMB / SINK · GPS TREND</div>
             <div class="vario-note" id="varioNote">Demo signal · not a barometric vario</div>
           </div>
           <div class="vario-value" id="varioValue">+0.8<span class="unit"> m/s</span></div>
         </div>
         <div class="readout-row">
-          <div class="readout"><div class="readout-label">GROUND SPEED</div><div class="readout-value" id="speedValue">10.8 m/s</div></div>
-          <div class="readout"><div class="readout-label">GPS TRACK</div><div class="readout-value" id="trackValue">074°</div></div>
+          <div class="readout"><div class="readout-label" id="speedLabel">GROUND SPEED</div><div class="readout-value" id="speedValue">10.8 m/s</div></div>
+          <div class="readout"><div class="readout-label" id="trackLabel">GPS TRACK</div><div class="readout-value" id="trackValue">074°</div></div>
           <div class="readout"><div class="readout-label">HEADING</div><div class="readout-value" id="headingSmall">082°</div></div>
         </div>
       </div>
@@ -471,16 +491,16 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
       </div>
     </section>
 
-    <div class="controls">
-      <button class="control primary" type="button" id="simButton">SIM DEMO ON</button>
-      <button class="control" type="button" id="gpsButton">START GPS</button>
-      <button class="control" type="button" id="markButton" disabled>MARK WAYPOINT</button>
-      <button class="control" type="button" id="unitButton" aria-pressed="false">METRIC · m</button>
-      <button class="control" type="button" id="compassButton">ENABLE COMPASS</button>
+      <div class="side-controls" aria-label="Route and display controls">
+        <button class="control primary" type="button" id="mapsButton" title="Open saved waypoints in Google Maps">MAPS</button>
+        <button class="control" type="button" id="activityButton" title="Switch between flying and sailing">SAIL</button>
+        <button class="control" type="button" id="unitButton" aria-pressed="false">UNITS m</button>
+        <button class="control" type="button" id="compassButton">COMPASS</button>
+      </div>
     </div>
 
     <div class="status sim" id="status" role="status" aria-live="polite">SIM DEMO · Values are generated examples, not sensor measurements.</div>
-    <footer class="disclaimer">For interface evaluation only. Not a certified variometer, altimeter, navigation aid, or substitute for approved flight instruments.</footer>
+    <footer class="disclaimer">Tap the instrument for focus view, tap again to exit. For interface evaluation only. Not a certified variometer, altimeter, navigation aid, or substitute for approved flight instruments.</footer>
   </main>
 
   <script>
@@ -509,7 +529,13 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
         altitude: 642,
         climb: 0.8,
         speedMps: 10.8,
-        windMps: 3.2
+        windMps: 3.2,
+        activity: "flight",
+        savedWaypoints: [],
+        distanceM: 0,
+        altHistory: [],
+        headingAbsoluteSeen: false,
+        wakeLock: null
       };
 
       function setStatus(message, kind) {
@@ -547,6 +573,20 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
         };
       };
 
+      const SIM_ORIGIN = { lat: 7.2906, lon: 80.6337 };
+      function eastNorthToLatLon(east, north) {
+        const lat = SIM_ORIGIN.lat + (north / 6371000) * (180 / Math.PI);
+        const lon = SIM_ORIGIN.lon + (east / (6371000 * Math.cos(SIM_ORIGIN.lat * Math.PI / 180))) * (180 / Math.PI);
+        return { lat, lon };
+      }
+      function loadSavedWaypoints() {
+        try {
+          const saved = JSON.parse(localStorage.getItem("chronoflight.waypoints.v1") || "null");
+          if (!saved || !Array.isArray(saved.waypoints)) return [];
+          return saved.waypoints.filter(point => Number.isFinite(point.lat) && Number.isFinite(point.lon));
+        } catch (error) { return []; }
+      }
+
       function localPosition(coords) {
         if (!state.origin) state.origin = { lat: coords.latitude, lon: coords.longitude };
         return distanceMeters(state.origin, { lat: coords.latitude, lon: coords.longitude });
@@ -559,6 +599,7 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
 
       function fmtSpeed(value) {
         if (!Number.isFinite(value)) return "--";
+        if (state.activity === "sail") return `${(value * 1.94384).toFixed(1)} kn`;
         return state.imperial ? `${(value * 2.23694).toFixed(1)} mph` : `${value.toFixed(1)} m/s`;
       }
 
@@ -568,25 +609,42 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
         return `${converted >= 0 ? "+" : ""}${converted.toFixed(1)}<span class="unit"> ${state.imperial ? "ft/min" : "m/s"}</span>`;
       }
 
+      function fmtDistance(value) {
+        if (!Number.isFinite(value)) return "--";
+        if (state.imperial || state.activity === "sail") return `${(value / 1852).toFixed(2)}<span class="unit"> nm</span>`;
+        return value < 1000 ? `${Math.round(value)}<span class="unit"> m</span>` : `${(value / 1000).toFixed(2)}<span class="unit"> km</span>`;
+      }
+
       function renderReadouts() {
-        $("altitudeValue").textContent = fmtAltitude(state.altitude);
-        $("altitudeUnit").textContent = state.imperial ? " ft" : " m";
+        if (state.activity === "sail") {
+          $("altitudeValue").textContent = Number.isFinite(state.speedMps) ? (state.speedMps * 1.94384).toFixed(1) : "--";
+          $("altitudeUnit").textContent = " kn";
+        } else {
+          $("altitudeValue").textContent = fmtAltitude(state.altitude);
+          $("altitudeUnit").textContent = state.imperial ? " ft" : " m";
+        }
+        $("speedLabel").textContent = state.activity === "sail" ? "SOG" : "GROUND SPEED";
+        $("trackLabel").textContent = state.activity === "sail" ? "COG" : "GPS TRACK";
         $("speedValue").textContent = fmtSpeed(state.speedMps);
         $("trackValue").textContent = Number.isFinite(state.trackBearing) ? `${String(Math.round(state.trackBearing) % 360).padStart(3, "0")}°` : "---°";
         $("headingSmall").textContent = Number.isFinite(state.heading) ? `${String(Math.round(state.heading) % 360).padStart(3, "0")}°` : "---°";
         $("headingLarge").textContent = Number.isFinite(state.heading) ? `${String(Math.round(state.heading) % 360).padStart(3, "0")}°` : "---°";
         $("compassNeedle").style.transform = `rotate(${state.heading}deg)`;
-        $("varioValue").innerHTML = fmtClimb(state.climb);
-        $("varioValue").classList.toggle("sink", state.climb < -0.15);
-        $("varioValue").classList.toggle("still", Math.abs(state.climb) <= 0.15);
-        $("altitudeCaption").textContent = state.simulated ? "GPS ALTITUDE · SIMULATED" : "GNSS ALTITUDE · UNVERIFIED";
+        $("varioLabel").textContent = state.activity === "sail" ? "DISTANCE TRACKED" : "CLIMB / SINK · GPS TREND";
+        $("varioNote").textContent = state.activity === "sail"
+          ? "From recorded GPS track points"
+          : state.simulated ? "Demo signal · not a barometric vario" : "GNSS altitude trend · noisy and unverified";
+        $("varioValue").innerHTML = state.activity === "sail" ? fmtDistance(state.distanceM) : fmtClimb(state.climb);
+        $("varioValue").classList.toggle("sink", state.activity !== "sail" && state.climb < -0.15);
+        $("varioValue").classList.toggle("still", state.activity !== "sail" && Math.abs(state.climb) <= 0.15);
+        $("altitudeCaption").textContent = state.activity === "sail" ? (state.simulated ? "SPEED OVER GROUND · SIMULATED" : "SPEED OVER GROUND · GPS") : state.simulated ? "GPS ALTITUDE · SIMULATED" : "GNSS ALTITUDE · UNVERIFIED";
         $("altSource").textContent = state.simulated ? "SIMULATED" : "GNSS";
         $("headingSource").textContent = state.simulated ? "SIMULATED" : "DEVICE SENSOR";
         $("headingNote").textContent = state.simulated ? "DEVICE HEADING · SIMULATED" : "DEVICE HEADING · UNVERIFIED";
         $("mapSource").textContent = state.simulated ? "SIM TRACK" : "GPS TRACK";
-        $("mapSummary").textContent = `${state.simulated ? "Simulated" : "Recorded"} track · ${state.track.length} fixes · ${state.waypoints.length} waypoint${state.waypoints.length === 1 ? "" : "s"}`;
+        $("mapSummary").textContent = `${state.simulated ? "Simulated" : "Recorded"} track · ${state.track.length} fixes · ${state.waypoints.length} waypoint${state.waypoints.length === 1 ? "" : "s"} · ${state.savedWaypoints.length} saved`;
         $("windValue").textContent = state.simulated
-          ? `${state.imperial ? (state.windMps * 2.23694).toFixed(1) + " mph" : state.windMps.toFixed(1) + " m/s"} · 270°`
+          ? `${state.activity === "sail" ? (state.windMps * 1.94384).toFixed(1) + " kn" : state.imperial ? (state.windMps * 2.23694).toFixed(1) + " mph" : state.windMps.toFixed(1) + " m/s"} · 270°`
           : "—";
       }
 
@@ -665,19 +723,28 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
           }
         }
 
-        if (state.previous && Number.isFinite(state.previous.altitude) && Number.isFinite(point.altitude)) {
-          const elapsed = (point.time - state.previous.time) / 1000;
-          if (elapsed > 0.5 && elapsed < 60) {
-            const instantClimb = (point.altitude - state.previous.altitude) / elapsed;
-            state.climb = Number.isFinite(state.climb)
-              ? state.climb * 0.65 + instantClimb * 0.35
-              : instantClimb;
+        if (state.previous && Number.isFinite(state.previous.east) && Number.isFinite(state.previous.north)
+            && Number.isFinite(point.east) && Number.isFinite(point.north)) {
+          const delta = Math.hypot(point.east - state.previous.east, point.north - state.previous.north);
+          if ((!point.isGps || delta >= 3) && delta < 1000) state.distanceM += delta;
+        }
+        if (Number.isFinite(point.altitude)) {
+          state.altHistory.push({ time: point.time, altitude: point.altitude });
+          state.altHistory = state.altHistory.filter(sample => point.time - sample.time <= 7000);
+          const first = state.altHistory[0];
+          const span = (point.time - first.time) / 1000;
+          if (span >= 3) {
+            const trend = (point.altitude - first.altitude) / span;
+            state.climb = Number.isFinite(state.climb) ? state.climb * 0.5 + trend * 0.5 : trend;
           }
         } else {
+          state.altHistory = [];
           state.climb = NaN;
         }
 
-        state.speedMps = Number.isFinite(point.speed) ? point.speed : NaN;
+        const elapsedSpeed = state.previous ? (point.time - state.previous.time) / 1000 : 0;
+        state.speedMps = Number.isFinite(point.speed) ? point.speed
+          : localDelta && elapsedSpeed > 0 ? Math.hypot(localDelta.east, localDelta.north) / elapsedSpeed : NaN;
         if (Number.isFinite(point.track)) {
           state.trackBearing = point.track;
         } else if (localDelta && Math.hypot(localDelta.east, localDelta.north) > 3) {
@@ -688,7 +755,7 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
         if (Number.isFinite(point.heading)) state.heading = point.heading;
         state.altitude = point.altitude;
         state.track.push(point);
-        if (state.track.length > 120) state.track.shift();
+        if (state.track.length > 2000) state.track.shift();
         $("markButton").disabled = false;
         renderReadouts();
         drawMap();
@@ -707,17 +774,19 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
         state.simulated = true;
         state.track = [];
         state.waypoints = [
-          { east: 0, north: 0, name: "START" },
-          { east: 140, north: 190, name: "TURN" }
+          { east: 0, north: 0, ...eastNorthToLatLon(0, 0), name: "START" },
+          { east: 140, north: 190, ...eastNorthToLatLon(140, 190), name: "TURN" }
         ];
         state.current = null;
         state.previous = null;
         state.origin = null;
         state.simTick = 0;
+        state.distanceM = 0;
+        state.altHistory = [];
         $("stateDot").className = "dot sim";
         $("stateLabel").textContent = "SIM DEMO";
-        $("simButton").textContent = "SIM DEMO ON";
-        $("gpsButton").textContent = "START GPS";
+        $("simButton").textContent = "SIM ON";
+        $("gpsButton").textContent = "GPS";
         $("markButton").disabled = false;
         $("windHeadline").textContent = "SIMULATED WIND";
         $("windDetail").textContent = "Example only · no live wind sensor data";
@@ -735,6 +804,7 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
           recordPosition({
             east,
             north,
+            ...eastNorthToLatLon(east, north),
             altitude,
             speed: 10.8 + 1.3 * Math.sin(t / 8),
             track: (68 + t * 1.7) % 360,
@@ -749,6 +819,8 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
 
       function startGps() {
         stopSimulation();
+        state.distanceM = 0;
+        state.altHistory = [];
         if (!navigator.geolocation) {
           state.simulated = false;
           state.track = [];
@@ -762,7 +834,7 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
           state.heading = NaN;
           $("stateDot").className = "dot error";
           $("stateLabel").textContent = "GPS UNAVAILABLE";
-          $("simButton").textContent = "START SIM";
+          $("simButton").textContent = "SIM";
           $("gpsButton").textContent = "RETRY GPS";
           $("markButton").disabled = true;
           $("windHeadline").textContent = "WIND UNAVAILABLE";
@@ -785,18 +857,22 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
         state.heading = NaN;
         $("stateDot").className = "dot";
         $("stateLabel").textContent = "WAITING FOR GPS";
-        $("simButton").textContent = "START SIM";
-        $("gpsButton").textContent = "GPS ACTIVE";
+        $("simButton").textContent = "SIM";
+        $("gpsButton").textContent = "GPS ON";
         $("markButton").disabled = true;
         $("windHeadline").textContent = "WIND UNAVAILABLE";
         $("windValue").textContent = "—";
         $("windDetail").textContent = "Requires live airspeed and a calibrated heading source.";
-        $("varioNote").textContent = "GNSS altitude difference · noisy and unverified";
+        $("varioNote").textContent = "GNSS altitude trend · noisy and unverified";
         setStatus("Waiting for location permission and a GPS fix. GPS altitude and derived climb are not flight-grade.", "");
         renderReadouts();
         drawMap();
         state.watchId = navigator.geolocation.watchPosition(position => {
           const c = position.coords;
+          if (Number.isFinite(c.accuracy) && c.accuracy > 100) {
+            setStatus(`GPS fix too poor to record yet · ±${Math.round(c.accuracy)} m. Waiting for a better fix.`, "error");
+            return;
+          }
           const point = {
             lat: c.latitude,
             lon: c.longitude,
@@ -805,6 +881,7 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
             track: Number.isFinite(c.heading) ? c.heading : NaN,
             heading: NaN,
             accuracy: c.accuracy,
+            altitudeAccuracy: Number.isFinite(c.altitudeAccuracy) ? c.altitudeAccuracy : NaN,
             time: position.timestamp || Date.now(),
             isGps: true
           };
@@ -813,7 +890,7 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
           $("stateLabel").textContent = "GPS FIX";
           $("markButton").disabled = false;
           setStatus(Number.isFinite(c.altitude)
-            ? `GPS fix · horizontal accuracy ±${Math.round(c.accuracy)} m · altitude is not barometric.`
+            ? `GPS fix · ±${Math.round(c.accuracy)} m${Number.isFinite(c.altitudeAccuracy) ? ` · altitude ±${Math.round(c.altitudeAccuracy)} m` : ""} · altitude is not barometric.`
             : "GPS fix received, but this device/browser did not provide altitude.", "");
         }, error => {
           if (state.watchId !== null) navigator.geolocation.clearWatch(state.watchId);
@@ -830,7 +907,7 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
           stopSimulation();
           $("stateDot").className = "dot";
           $("stateLabel").textContent = "PAUSED";
-          $("simButton").textContent = "START SIM";
+          $("simButton").textContent = "SIM";
           setStatus("Simulation paused. Readings remain examples, not sensor measurements.", "");
           return;
         }
@@ -841,7 +918,7 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
         if (state.watchId !== null) {
           navigator.geolocation.clearWatch(state.watchId);
           state.watchId = null;
-          $("gpsButton").textContent = "START GPS";
+          $("gpsButton").textContent = "GPS";
           $("stateDot").className = "dot";
           $("stateLabel").textContent = "GPS STOPPED";
           setStatus("GPS tracking stopped.", "");
@@ -855,19 +932,86 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
           setStatus("No current position to mark. Start GPS or SIM DEMO first.", "error");
           return;
         }
-        const point = { east: state.current.east, north: state.current.north, name: `WP${state.waypoints.length + 1}` };
+        const geo = Number.isFinite(state.current.lat) && Number.isFinite(state.current.lon)
+          ? { lat: state.current.lat, lon: state.current.lon }
+          : eastNorthToLatLon(state.current.east, state.current.north);
+        const point = { east: state.current.east, north: state.current.north, lat: geo.lat, lon: geo.lon, name: `WP${state.waypoints.length + 1}`, time: Date.now() };
         state.waypoints.push(point);
         renderReadouts();
         drawMap();
         setMode("map");
-        setStatus(`${point.name} marked on the local track map. This is prototype data only.`, state.simulated ? "sim" : "");
+        setStatus(`${point.name} marked at ${point.lat.toFixed(5)}, ${point.lon.toFixed(5)}. Press SAVE WP when ready, then MAPS.`, state.simulated ? "sim" : "");
       });
 
       $("unitButton").addEventListener("click", event => {
         state.imperial = !state.imperial;
         event.currentTarget.setAttribute("aria-pressed", String(state.imperial));
-        event.currentTarget.textContent = state.imperial ? "IMPERIAL · ft" : "METRIC · m";
+        event.currentTarget.textContent = state.imperial ? "UNITS ft" : "UNITS m";
         renderReadouts();
+      });
+
+      $("saveButton").addEventListener("click", () => {
+        const list = state.waypoints
+          .filter(point => Number.isFinite(point.lat) && Number.isFinite(point.lon))
+          .map(point => ({ name: point.name || "", lat: point.lat, lon: point.lon, east: point.east, north: point.north, time: point.time || Date.now() }));
+        if (list.length === 0) {
+          setStatus("No waypoints with latitude and longitude to save yet. Mark one first.", "error");
+          return;
+        }
+        state.savedWaypoints = list;
+        try {
+          localStorage.setItem("chronoflight.waypoints.v1", JSON.stringify({ savedAt: new Date().toISOString(), activity: state.activity, waypoints: list }));
+          setStatus(`Saved ${list.length} waypoint${list.length === 1 ? "" : "s"} on this device. Press MAPS when you are ready to open the route.`, state.simulated ? "sim" : "");
+        } catch (error) {
+          setStatus(`Waypoints kept for this session, but device storage failed: ${error.message}`, "error");
+        }
+        renderReadouts();
+      });
+
+      $("mapsButton").addEventListener("click", () => {
+        const list = (state.savedWaypoints.length ? state.savedWaypoints : state.waypoints)
+          .filter(point => Number.isFinite(point.lat) && Number.isFinite(point.lon));
+        if (list.length === 0) {
+          setStatus("Nothing to send to Google Maps yet. Mark a waypoint, then SAVE WP.", "error");
+          return;
+        }
+        const place = point => encodeURIComponent(`${point.lat.toFixed(6)},${point.lon.toFixed(6)}`);
+        let url;
+        if (list.length === 1) {
+          url = `https://www.google.com/maps/search/?api=1&query=${place(list[0])}`;
+        } else {
+          const middle = list.slice(1, -1);
+          url = "https://www.google.com/maps/dir/?api=1"
+            + `&origin=${place(list[0])}`
+            + `&destination=${place(list[list.length - 1])}`
+            + (middle.length ? `&waypoints=${middle.slice(0, 9).map(place).join("%7C")}` : "")
+            + "&travelmode=driving";
+          if (middle.length > 9) setStatus("Google Maps takes 9 middle waypoints in a link, so the extra middle points were left out of this export.", "error");
+        }
+        window.open(url, "_blank", "noopener");
+        if (list.length > 1 && list.length <= 11) {
+          setStatus(state.activity === "sail"
+            ? `Opened ${list.length} points in Google Maps. Its route is road based, so use the points for reference, not as a water route.`
+            : `Opened ${list.length} points in Google Maps, first as origin, last as destination, the rest as waypoints.`, state.simulated ? "sim" : "");
+        }
+      });
+
+      $("activityButton").addEventListener("click", () => {
+        state.activity = state.activity === "sail" ? "flight" : "sail";
+        $("activityButton").textContent = state.activity === "sail" ? "FLY" : "SAIL";
+        $("screenTitle").textContent = state.activity === "sail" ? "Sailing instruments" : "Flight instruments";
+        setStatus(state.activity === "sail"
+          ? "Sailing view · big number is speed over ground in knots, with COG, heading and distance tracked."
+          : "Flight view · big number is GPS altitude, with climb trend, ground speed, track and heading.", state.simulated ? "sim" : "");
+        renderReadouts();
+      });
+
+      $("instrumentFace").addEventListener("click", async () => {
+        const focused = document.body.classList.toggle("focus");
+        try {
+          if (focused && navigator.wakeLock) state.wakeLock = await navigator.wakeLock.request("screen");
+          if (!focused && state.wakeLock) { await state.wakeLock.release(); state.wakeLock = null; }
+        } catch (error) { /* Wake lock is a bonus, focus view still works without it. */ }
       });
 
       $("compassButton").addEventListener("click", async () => {
@@ -892,6 +1036,9 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
 
       function acceptHeading(event) {
         if (state.simulated) return;
+        const isAbsolute = event.type === "deviceorientationabsolute" || event.absolute === true || Number.isFinite(event.webkitCompassHeading);
+        if (state.headingAbsoluteSeen && !isAbsolute) return;
+        if (isAbsolute) state.headingAbsoluteSeen = true;
         let heading = Number.isFinite(event.webkitCompassHeading)
           ? event.webkitCompassHeading
           : Number.isFinite(event.alpha) ? (360 - event.alpha) % 360 : NaN;
@@ -908,7 +1055,12 @@ FORM: Candidate 5 of seven grounded structures; a single instrument console with
       $("markButton").disabled = false;
       updateClock();
       setInterval(updateClock, 1000);
+      state.savedWaypoints = loadSavedWaypoints();
       startSimulation();
+      if (state.savedWaypoints.length) {
+        setStatus(`SIM DEMO · ${state.savedWaypoints.length} saved waypoint${state.savedWaypoints.length === 1 ? "" : "s"} ready. Press MAPS to open the saved route.`, "sim");
+        renderReadouts();
+      }
     })();
   </script>
 </body>
